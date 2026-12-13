@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/order_model.dart';
 import '../../providers/auth_provider.dart';
+import '../../providers/crop_provider.dart';
 import '../../providers/order_provider.dart';
 
 class OrderDetailScreen extends StatefulWidget {
@@ -297,7 +298,10 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     );
     if (!mounted) return;
     _showResult(success, l10n);
-    if (success) await _loadOrder();
+    if (success) {
+      await _refreshFarmerDashboardStats();
+      await _loadOrder();
+    }
   }
 
   Future<void> _cancel(OrderModel order, AppLocalizations l10n) async {
@@ -348,7 +352,18 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     );
     if (!mounted) return;
     _showResult(success, l10n);
-    if (success) await _loadOrder();
+    if (success) {
+      await _refreshFarmerDashboardStats();
+      await _loadOrder();
+    }
+  }
+
+  Future<void> _refreshFarmerDashboardStats() async {
+    final role = context.read<AuthProvider>().role.trim().toLowerCase();
+
+    if (role == 'farmer') {
+      await context.read<CropProvider>().fetchFarmerDashboard();
+    }
   }
 
   void _showResult(bool success, AppLocalizations l10n) {

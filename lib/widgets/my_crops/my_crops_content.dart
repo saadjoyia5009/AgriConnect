@@ -22,12 +22,10 @@ class MyCropsContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (provider.isLoading && provider.allCrops.isEmpty) {
+    if (provider.isLoading) {
       return const SizedBox(
         height: 300,
-        child: Center(
-          child: CircularProgressIndicator(color: darkGreen),
-        ),
+        child: Center(child: CircularProgressIndicator(color: darkGreen)),
       );
     }
 
@@ -64,11 +62,7 @@ class MyCropsContent extends StatelessWidget {
       ),
       child: Column(
         children: [
-          const Icon(
-            Icons.error_outline_rounded,
-            color: Colors.red,
-            size: 55,
-          ),
+          const Icon(Icons.error_outline_rounded, color: Colors.red, size: 55),
           const SizedBox(height: 14),
           Text(
             provider.errorMessage ??
@@ -106,10 +100,7 @@ class MyCropsContent extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 18),
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(
-        horizontal: 25,
-        vertical: 45,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 25, vertical: 45),
       decoration: BoxDecoration(
         color: isDark ? const Color(0xff18221c) : Colors.white,
         borderRadius: BorderRadius.circular(22),
@@ -126,11 +117,7 @@ class MyCropsContent extends StatelessWidget {
               color: Color(0xffe9f6ed),
               shape: BoxShape.circle,
             ),
-            child: const Icon(
-              Icons.eco_outlined,
-              size: 42,
-              color: darkGreen,
-            ),
+            child: const Icon(Icons.eco_outlined, size: 42, color: darkGreen),
           ),
           const SizedBox(height: 17),
           Text(
@@ -157,9 +144,7 @@ class MyCropsContent extends StatelessWidget {
             ),
             textAlign: TextAlign.center,
             style: TextStyle(
-              color: isDark
-                  ? const Color(0xffb8c6bd)
-                  : const Color(0xff68736d),
+              color: isDark ? const Color(0xffb8c6bd) : const Color(0xff68736d),
               fontSize: 14,
             ),
           ),
@@ -169,11 +154,11 @@ class MyCropsContent extends StatelessWidget {
   }
 
   String _tr(
-      LanguageProvider lang,
-      String key, {
-        required String en,
-        required String ur,
-      }) {
+    LanguageProvider lang,
+    String key, {
+    required String en,
+    required String ur,
+  }) {
     final translated = lang.t(key);
     return translated == key ? (lang.isUrdu ? ur : en) : translated;
   }

@@ -9,6 +9,35 @@ import '../models/crop_model.dart';
 import '../utils/token_storage.dart';
 
 class CropService {
+  static Future<Map<String, dynamic>> fetchFarmerDashboardStats() async {
+    final token = await TokenStorage.getAccessToken();
+
+    final response = await http.get(
+      Uri.parse('${ApiConfig.baseUrl}/farmer/dashboard-stats/'),
+      headers: {
+        if (token != null) 'Authorization': 'Bearer $token',
+        'Content-Type': 'application/json',
+      },
+    );
+
+    if (response.statusCode == 200) {
+      final decoded = json.decode(response.body);
+
+      if (decoded is Map<String, dynamic>) {
+        return decoded;
+      }
+
+      if (decoded is Map) {
+        return Map<String, dynamic>.from(decoded);
+      }
+    }
+
+    throw Exception(
+      'Failed to load dashboard statistics (${response.statusCode}): '
+      '${response.body}',
+    );
+  }
+
   static Future<List<dynamic>> fetchFarmerCrops() async {
     final token = await TokenStorage.getAccessToken();
 
@@ -29,6 +58,10 @@ class CropService {
 
       if (decoded is Map<String, dynamic> && decoded['data'] is List) {
         return List<dynamic>.from(decoded['data']);
+      }
+
+      if (decoded is Map<String, dynamic> && decoded['results'] is List) {
+        return List<dynamic>.from(decoded['results']);
       }
 
       return [];
@@ -60,6 +93,10 @@ class CropService {
 
       if (decoded is Map<String, dynamic> && decoded['data'] is List) {
         return List<dynamic>.from(decoded['data']);
+      }
+
+      if (decoded is Map<String, dynamic> && decoded['results'] is List) {
+        return List<dynamic>.from(decoded['results']);
       }
 
       return [];

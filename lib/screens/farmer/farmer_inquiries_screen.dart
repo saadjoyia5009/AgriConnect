@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../providers/chat_provider.dart';
+import '../../providers/crop_provider.dart';
 import '../../providers/inquiry_provider.dart';
 import '../../providers/language_provider.dart';
 import '../../widgets/farmer_bottom_navbar.dart';
@@ -17,8 +18,7 @@ class FarmerInquiriesScreen extends StatefulWidget {
   const FarmerInquiriesScreen({super.key});
 
   @override
-  State<FarmerInquiriesScreen> createState() =>
-      _FarmerInquiriesScreenState();
+  State<FarmerInquiriesScreen> createState() => _FarmerInquiriesScreenState();
 }
 
 class _FarmerInquiriesScreenState extends State<FarmerInquiriesScreen> {
@@ -43,22 +43,16 @@ class _FarmerInquiriesScreenState extends State<FarmerInquiriesScreen> {
       backgroundColor: isDark
           ? const Color(0xff0d1511)
           : const Color(0xfff5faf7),
-      bottomNavigationBar: const FarmerBottomNavbar(
-        currentIndex: 3,
-      ),
+      bottomNavigationBar: const FarmerBottomNavbar(currentIndex: 3),
       body: Column(
         children: [
-          FarmerInquiriesHeader(
-            title: lang.t("inquiries"),
-          ),
+          FarmerInquiriesHeader(title: lang.t("inquiries")),
           Expanded(
             child: Consumer<InquiryProvider>(
               builder: (context, provider, _) {
                 if (provider.isLoading) {
                   return const Center(
-                    child: CircularProgressIndicator(
-                      color: darkGreen,
-                    ),
+                    child: CircularProgressIndicator(color: darkGreen),
                   );
                 }
 
@@ -74,12 +68,7 @@ class _FarmerInquiriesScreenState extends State<FarmerInquiriesScreen> {
                   onRefresh: provider.fetchFarmerInquiries,
                   child: SingleChildScrollView(
                     physics: const AlwaysScrollableScrollPhysics(),
-                    padding: const EdgeInsets.fromLTRB(
-                      18,
-                      20,
-                      18,
-                      100,
-                    ),
+                    padding: const EdgeInsets.fromLTRB(18, 20, 18, 100),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -112,8 +101,7 @@ class _FarmerInquiriesScreenState extends State<FarmerInquiriesScreen> {
                             shrinkWrap: true,
                             physics: const NeverScrollableScrollPhysics(),
                             itemBuilder: (context, index) {
-                              final inquiry =
-                              provider.filteredInquiries[index];
+                              final inquiry = provider.filteredInquiries[index];
 
                               return FarmerInquiryCard(
                                 inquiry: inquiry,
@@ -121,15 +109,21 @@ class _FarmerInquiriesScreenState extends State<FarmerInquiriesScreen> {
                                   Navigator.push(
                                     context,
                                     MaterialPageRoute(
-                                      builder: (_) =>
-                                          FarmerInquiryDetailScreen(
-                                            inquiryId: inquiry.id,
-                                          ),
+                                      builder: (_) => FarmerInquiryDetailScreen(
+                                        inquiryId: inquiry.id,
+                                      ),
                                     ),
                                   );
                                 },
                                 onReject: () async {
                                   await provider.rejectInquiry(inquiry.id);
+
+                                  if (!context.mounted) return;
+                                  if (provider.errorMessage != null) return;
+
+                                  await context
+                                      .read<CropProvider>()
+                                      .fetchFarmerDashboard();
                                 },
                                 onAccept: () async {
                                   await provider.acceptInquiry(inquiry.id);
@@ -139,9 +133,11 @@ class _FarmerInquiriesScreenState extends State<FarmerInquiriesScreen> {
                                   if (provider.errorMessage == null) {
                                     await context
                                         .read<ChatProvider>()
-                                        .fetchConversations(
-                                      showLoading: false,
-                                    );
+                                        .fetchConversations(showLoading: false);
+                                    if (!context.mounted) return;
+                                    await context
+                                        .read<CropProvider>()
+                                        .fetchFarmerDashboard();
                                   }
                                 },
                               );

@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../models/inquiry_model.dart';
 import '../../providers/inquiry_provider.dart';
+import '../../providers/crop_provider.dart' show CropProvider;
 import '../../providers/language_provider.dart';
 import '../../providers/auth_provider.dart';
 import '../../widgets/farmer_inquiry_detail/farmer_inquiry_detail_header.dart';
@@ -100,6 +101,12 @@ class FarmerInquiryDetailScreen extends StatelessWidget {
 
                           if (!context.mounted) return;
 
+                          await context
+                              .read<CropProvider>()
+                              .fetchFarmerDashboard();
+
+                          if (!context.mounted) return;
+
                           Navigator.pushReplacementNamed(
                             context,
                             orderId == null ? '/orders' : '/order-detail',
@@ -120,6 +127,14 @@ class FarmerInquiryDetailScreen extends StatelessWidget {
                             : const Color(0xff49c982),
                         onTap: () async {
                           await provider.rejectInquiry(inquiry.id);
+
+                          if (!context.mounted) return;
+
+                          if (provider.errorMessage == null) {
+                            await context
+                                .read<CropProvider>()
+                                .fetchFarmerDashboard();
+                          }
 
                           if (!context.mounted) return;
 

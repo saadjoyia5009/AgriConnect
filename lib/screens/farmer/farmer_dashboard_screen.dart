@@ -21,7 +21,6 @@ class FarmerDashboardScreen extends StatefulWidget {
 }
 
 class _FarmerDashboardScreenState extends State<FarmerDashboardScreen> {
-  bool _isLoading = false;
   String? _errorMessage;
   final String _voiceText = "";
   bool _isNavigatingFromVoiceAction = false;
@@ -54,10 +53,7 @@ class _FarmerDashboardScreenState extends State<FarmerDashboardScreen> {
 
   Future<void> _loadDashboardData() async {
     try {
-      setState(() {
-        _isLoading = true;
-        _errorMessage = null;
-      });
+      setState(() => _errorMessage = null);
 
       final cropProvider = context.read<CropProvider>();
       final profileProvider = context.read<ProfileProvider>();
@@ -97,15 +93,10 @@ class _FarmerDashboardScreenState extends State<FarmerDashboardScreen> {
       }
 
       if (!mounted) return;
-
-      setState(() {
-        _isLoading = false;
-      });
     } catch (e) {
       if (!mounted) return;
 
       setState(() {
-        _isLoading = false;
         _errorMessage = "failedLoadDashboard";
       });
     }
@@ -309,22 +300,20 @@ class _FarmerDashboardScreenState extends State<FarmerDashboardScreen> {
         ),
         bottomNavigationBar: const FarmerBottomNavbar(currentIndex: 0),
         floatingActionButton: FloatingActionButton(
-          onPressed: () => Navigator.pushNamed(context, '/orders'),
+          onPressed: () async {
+            await Navigator.pushNamed(context, '/orders');
+            if (mounted) await _loadDashboardData();
+          },
           child: const Icon(Icons.receipt_long_outlined),
         ),
         body: SafeArea(
           child: RefreshIndicator(
             color: DashboardColors.darkGreen,
             onRefresh: _loadDashboardData,
-            child: _isLoading
-                ? const Center(
-                    child: CircularProgressIndicator(
-                      color: DashboardColors.darkGreen,
-                    ),
-                  )
-                : _errorMessage != null
+            child: _errorMessage != null || cropProvider.dashboardError != null
                 ? DashboardErrorView(
-                    message: lang.t(_errorMessage!),
+                    message:
+                        cropProvider.dashboardError ?? lang.t(_errorMessage!),
                     retryText: lang.t("retry"),
                     textColor: _textColor,
                     onRetry: _loadDashboardData,

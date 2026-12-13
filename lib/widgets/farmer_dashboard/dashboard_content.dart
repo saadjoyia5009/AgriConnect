@@ -53,11 +53,9 @@ class DashboardContent extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-
           // ======================================================
           // FARMER OVERVIEW
           // ======================================================
-
           FarmerOverview(
             isDark: isDark,
             cardColor: cardColor,
@@ -65,9 +63,13 @@ class DashboardContent extends StatelessWidget {
             softBorderColor: softBorderColor,
             welcomeText: lang.t("welcomeBackComma"),
             subtitleText: lang.t("growSmarterSellBetter"),
-            activeCrops: cropProvider.activeCrops.toString(),
+            activeCrops: cropProvider.isDashboardLoading
+                ? '--'
+                : (cropProvider.activeCrops?.toString() ?? '--'),
             activeCropsTitle: lang.t("activeCrops"),
-            inquiries: cropProvider.newInquiries.toString(),
+            inquiries: cropProvider.isDashboardLoading
+                ? '--'
+                : (cropProvider.newInquiries?.toString() ?? '--'),
             inquiriesTitle: lang.t("inquiries"),
             thisSeasonTitle: lang.t("thisSeason"),
             thisSeasonValue: lang.t("goodProgress"),
@@ -76,10 +78,7 @@ class DashboardContent extends StatelessWidget {
             weatherTitle: lang.t("weather"),
             weatherValue: lang.t("checkNow"),
             onWeatherTap: () {
-              Navigator.pushNamed(
-                context,
-                "/weather",
-              );
+              Navigator.pushNamed(context, "/weather");
             },
             onVoiceTap: onVoiceTap,
             voiceText: voiceText,
@@ -90,11 +89,7 @@ class DashboardContent extends StatelessWidget {
           // ======================================================
           // QUICK ACTIONS
           // ======================================================
-
-          _SectionHeader(
-            title: lang.t("quickActions"),
-            showViewAll: true,
-          ),
+          _SectionHeader(title: lang.t("quickActions"), showViewAll: true),
 
           const SizedBox(height: 14),
 
@@ -111,10 +106,7 @@ class DashboardContent extends StatelessWidget {
             textColor: textColor,
             subTextColor: subTextColor,
             onMyCropsTap: () {
-              Navigator.pushNamed(
-                context,
-                "/myCrops",
-              );
+              Navigator.pushNamed(context, "/myCrops");
             },
           ),
 
@@ -123,9 +115,8 @@ class DashboardContent extends StatelessWidget {
           // ======================================================
           // ATTENTION NEEDED
           // ======================================================
-
           AttentionNeeded(
-            newInquiries: cropProvider.newInquiries,
+            newInquiries: cropProvider.newInquiries ?? 0,
             weatherAlert: cropProvider.weatherAlert,
             isDark: isDark,
             cardColor: cardColor,
@@ -134,16 +125,10 @@ class DashboardContent extends StatelessWidget {
             weatherAlertFallback: lang.t("weatherAlert"),
             isUrdu: lang.isUrdu,
             onMyCropsTap: () {
-              Navigator.pushNamed(
-                context,
-                "/myCrops",
-              );
+              Navigator.pushNamed(context, "/myCrops");
             },
             onWeatherTap: () {
-              Navigator.pushNamed(
-                context,
-                "/weather",
-              );
+              Navigator.pushNamed(context, "/weather");
             },
           ),
 
@@ -152,18 +137,15 @@ class DashboardContent extends StatelessWidget {
           // ======================================================
           // WEATHER
           // ======================================================
-
           LayoutBuilder(
             builder: (context, constraints) {
-
               // ==================================================
               // TABLET / DESKTOP
               // ==================================================
 
               if (constraints.maxWidth >= 720) {
                 return Row(
-                  crossAxisAlignment:
-                  CrossAxisAlignment.start,
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const SizedBox(width: 16),
 
@@ -174,25 +156,14 @@ class DashboardContent extends StatelessWidget {
                         cardColor: cardColor,
                         textColor: textColor,
                         subTextColor: subTextColor,
-                        weatherUpdate:
-                        lang.t("weatherUpdate"),
-                        weatherForecast:
-                        lang.t("weatherForecast"),
-                        humidityTitle:
-                        lang.t("humidity"),
-                        windTitle:
-                        lang.t("wind"),
-                        rainChanceTitle:
-                        lang.t("rainChance"),
-                        goodConditionsText:
-                        lang.t(
-                          "goodWeatherConditions",
-                        ),
+                        weatherUpdate: lang.t("weatherUpdate"),
+                        weatherForecast: lang.t("weatherForecast"),
+                        humidityTitle: lang.t("humidity"),
+                        windTitle: lang.t("wind"),
+                        rainChanceTitle: lang.t("rainChance"),
+                        goodConditionsText: lang.t("goodWeatherConditions"),
                         onTap: () {
-                          Navigator.pushNamed(
-                            context,
-                            "/weatherForecast",
-                          );
+                          Navigator.pushNamed(context, "/weatherForecast");
                         },
                         isUrdu: lang.isUrdu,
                       ),
@@ -220,31 +191,22 @@ class DashboardContent extends StatelessWidget {
                     textColor: textColor,
                     subTextColor: subTextColor,
 
-                    weatherUpdate:
-                    lang.t("weatherUpdate"),
+                    weatherUpdate: lang.t("weatherUpdate"),
 
-                    weatherForecast:
-                    lang.t("weatherForecast"),
+                    weatherForecast: lang.t("weatherForecast"),
 
-                    humidityTitle:
-                    lang.t("humidity"),
+                    humidityTitle: lang.t("humidity"),
 
-                    windTitle:
-                    lang.t("wind"),
+                    windTitle: lang.t("wind"),
 
-                    rainChanceTitle:
-                    lang.t("rainChanceLabel"),
+                    rainChanceTitle: lang.t("rainChanceLabel"),
 
-                    goodConditionsText:
-                    lang.isUrdu
+                    goodConditionsText: lang.isUrdu
                         ? "کھیت کے کام کے لیے حالات اچھے ہیں"
                         : "Good conditions for field work",
 
                     onTap: () {
-                      Navigator.pushNamed(
-                        context,
-                        "/weather",
-                      );
+                      Navigator.pushNamed(context, "/weather");
                     },
 
                     isUrdu: lang.isUrdu,
@@ -259,16 +221,13 @@ class DashboardContent extends StatelessWidget {
           // ======================================================
           // AI FARMING INSIGHT
           // ======================================================
-
           AiFarmingInsight(
             weatherAlert: cropProvider.weatherAlert,
             isDark: isDark,
             textColor: textColor,
             subTextColor: subTextColor,
-            sectionTitle:
-            lang.t("dailyFarmingTip"),
-            seeMore:
-            lang.t("seeMore"),
+            sectionTitle: lang.t("dailyFarmingTip"),
+            seeMore: lang.t("seeMore"),
             isUrdu: lang.isUrdu,
           ),
 
@@ -277,16 +236,13 @@ class DashboardContent extends StatelessWidget {
           // ======================================================
           // DAILY FARMING TIP
           // ======================================================
-
           DailyFarmingTip(
             isDark: isDark,
             cardColor: cardColor,
             textColor: textColor,
             subTextColor: subTextColor,
-            sectionTitle:
-            lang.t("dailyFarmingTip"),
-            seeMore:
-            lang.t("seeMore"),
+            sectionTitle: lang.t("dailyFarmingTip"),
+            seeMore: lang.t("seeMore"),
             tips: dailyTips,
           ),
         ],
@@ -303,30 +259,20 @@ class _SectionHeader extends StatelessWidget {
   final String title;
   final bool showViewAll;
 
-  const _SectionHeader({
-    required this.title,
-    this.showViewAll = false,
-  });
+  const _SectionHeader({required this.title, this.showViewAll = false});
 
   @override
   Widget build(BuildContext context) {
-    final lang =
-    context.watch<LanguageProvider>();
+    final lang = context.watch<LanguageProvider>();
 
     final textColor =
-        Theme.of(context)
-            .textTheme
-            .bodyLarge
-            ?.color ??
-            Colors.black;
+        Theme.of(context).textTheme.bodyLarge?.color ?? Colors.black;
 
     return Row(
       children: [
-
         // ==========================================================
         // TITLE
         // ==========================================================
-
         Expanded(
           child: Text(
             title.toUpperCase(),
@@ -342,31 +288,25 @@ class _SectionHeader extends StatelessWidget {
         // ==========================================================
         // VIEW ALL
         // ==========================================================
-
         if (showViewAll)
           GestureDetector(
             onTap: () {},
             child: Row(
               children: [
-
                 Text(
                   lang.t("viewAll"),
                   style: const TextStyle(
-                    color:
-                    DashboardColors.darkGreen,
+                    color: DashboardColors.darkGreen,
                     fontSize: 12,
-                    fontWeight:
-                    FontWeight.w800,
+                    fontWeight: FontWeight.w800,
                   ),
                 ),
 
                 const SizedBox(width: 5),
 
                 const Icon(
-                  Icons
-                      .arrow_forward_ios_rounded,
-                  color:
-                  DashboardColors.darkGreen,
+                  Icons.arrow_forward_ios_rounded,
+                  color: DashboardColors.darkGreen,
                   size: 12,
                 ),
               ],

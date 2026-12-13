@@ -54,8 +54,11 @@ class CropProvider extends ChangeNotifier {
   bool isSubmitting = false;
   String? errorMessage;
 
-  int activeCrops = 0;
-  int newInquiries = 0;
+  int? activeCrops;
+  int? newInquiries;
+  int? activeOrders;
+  bool isDashboardLoading = false;
+  String? dashboardError;
 
   WeatherAlertModel? weatherAlert;
   List<InquiryModel> recentInquiries = [];
@@ -71,62 +74,7 @@ class CropProvider extends ChangeNotifier {
 
   String get buyerSelectedCategory => _buyerSelectedCategory;
 
-  final List<CropModel> _crops = [
-    CropModel(
-      id: '1',
-      farmerId: 'farmer_1',
-      farmerName: 'Green Valley Farm',
-      name: 'Premium Winter Wheat',
-      imageUrl:
-          'https://images.unsplash.com/photo-1574323347407-f5e1ad6d020b?w=800',
-      quantity: '150 Tons left',
-      price: '\$320',
-      unit: '/t',
-      category: 'Grains',
-      status: 'Active',
-      isOrganic: true,
-      isReadyToShip: false,
-      location: 'Sahiwal, Punjab',
-      description: 'High quality premium winter wheat available.',
-      harvestDate: '25/06/2026',
-    ),
-    CropModel(
-      id: '2',
-      farmerId: 'farmer_2',
-      farmerName: 'Ali Fresh Farm',
-      name: 'Heirloom Tomatoes',
-      imageUrl:
-          'https://images.unsplash.com/photo-1592924357228-91a4daadcfea?w=800',
-      quantity: '40 Boxes left',
-      price: '\$45',
-      unit: '/box',
-      category: 'Vegetables',
-      status: 'Active',
-      isOrganic: false,
-      isReadyToShip: true,
-      location: 'Lahore, Punjab',
-      description: 'Fresh tomatoes ready for bulk order.',
-      harvestDate: '20/06/2026',
-    ),
-    CropModel(
-      id: '3',
-      farmerId: 'farmer_3',
-      farmerName: 'Multan Seed Farm',
-      name: 'Sunflower Seeds',
-      imageUrl:
-          'https://images.unsplash.com/photo-1500382017468-9049fed747ef?w=800',
-      quantity: '0 Tons left',
-      price: '\$180',
-      unit: '/t',
-      category: 'Grains',
-      status: 'Sold Out',
-      isOrganic: false,
-      isReadyToShip: false,
-      location: 'Multan, Punjab',
-      description: 'Sunflower seeds crop listing.',
-      harvestDate: '10/06/2026',
-    ),
-  ];
+  final List<CropModel> _crops = [];
 
   List<CropModel> get allCrops => List.unmodifiable(_crops);
 
@@ -193,38 +141,21 @@ class CropProvider extends ChangeNotifier {
   }
 
   Future<void> fetchFarmerDashboard() async {
+    if (isDashboardLoading) return;
+
     try {
-      errorMessage = null;
-
-      activeCrops = activeCount;
-      newInquiries = 2;
-
-      weatherAlert = WeatherAlertModel(
-        title: 'Heavy Rain Expected',
-        description: 'Tomorrow, 2:00 PM - 6:00 PM',
-      );
-
-      recentInquiries = [
-        InquiryModel(
-          buyerName: 'John Smith',
-          message: 'Inquiring about Organic Tomatoes',
-          timeAgo: '2h ago',
-          avatarText: 'JS',
-          isUnread: true,
-        ),
-        InquiryModel(
-          buyerName: 'Fresh Market Co.',
-          message: 'Bulk order negotiation',
-          timeAgo: 'Yesterday',
-          buyerImage: 'https://i.pravatar.cc/150?img=12',
-          avatarText: 'FM',
-          isUnread: false,
-        ),
-      ];
-
+      isDashboardLoading = true;
+      dashboardError = null;
       notifyListeners();
+
+      final stats = await CropService.fetchFarmerDashboardStats();
+      activeCrops = _parseStat(stats['active_crops']);
+      newInquiries = _parseStat(stats['pending_inquiries']);
+      activeOrders = _parseStat(stats['active_orders']);
     } catch (error) {
-      errorMessage = 'Failed to load dashboard data';
+      dashboardError = 'Failed to load dashboard data: $error';
+    } finally {
+      isDashboardLoading = false;
       notifyListeners();
     }
   }
@@ -241,7 +172,7 @@ class CropProvider extends ChangeNotifier {
         ..clear()
         ..addAll(_extractCropList(response));
 
-      activeCrops = activeCount;
+      await fetchFarmerDashboard();
     } catch (error) {
       errorMessage = 'Failed to load crops: $error';
     } finally {
@@ -289,7 +220,7 @@ class CropProvider extends ChangeNotifier {
       final newCrop = CropModel.fromJson(cropData);
 
       _crops.insert(0, newCrop);
-      activeCrops = activeCount;
+      await fetchFarmerDashboard();
 
       return true;
     } catch (error) {
@@ -330,7 +261,7 @@ class CropProvider extends ChangeNotifier {
         _crops.insert(0, updatedCrop);
       }
 
-      activeCrops = activeCount;
+      await fetchFarmerDashboard();
 
       return true;
     } catch (error) {
@@ -353,7 +284,7 @@ class CropProvider extends ChangeNotifier {
       await CropService.deleteCrop(id);
 
       _crops.removeWhere((crop) => crop.id == id);
-      activeCrops = activeCount;
+      await fetchFarmerDashboard();
 
       return true;
     } catch (error) {
@@ -410,5 +341,10 @@ class CropProvider extends ChangeNotifier {
   void clearError() {
     errorMessage = null;
     notifyListeners();
+  }
+
+  int? _parseStat(dynamic value) {
+    if (value is int) return value;
+    return int.tryParse(value?.toString() ?? '');
   }
 }
