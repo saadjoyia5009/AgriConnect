@@ -15,10 +15,7 @@ import '../chat/chat_detail_screen.dart';
 class FarmerInquiryDetailScreen extends StatelessWidget {
   final String inquiryId;
 
-  const FarmerInquiryDetailScreen({
-    super.key,
-    required this.inquiryId,
-  });
+  const FarmerInquiryDetailScreen({super.key, required this.inquiryId});
 
   static const Color darkGreen = Color(0xff075739);
 
@@ -47,8 +44,8 @@ class FarmerInquiryDetailScreen extends StatelessWidget {
       );
     }
 
-    final bool isPending =
-        inquiry.status.toLowerCase() == "pending";
+    final bool isPending = inquiry.status.toLowerCase() == "pending";
+    final bool isAccepted = inquiry.status.toLowerCase() == "accepted";
 
     return Scaffold(
       backgroundColor: isDark
@@ -80,9 +77,7 @@ class FarmerInquiryDetailScreen extends StatelessWidget {
                     Divider(
                       height: 1,
                       thickness: 1,
-                      color: isDark
-                          ? Colors.white12
-                          : const Color(0xffdfe9e3),
+                      color: isDark ? Colors.white12 : const Color(0xffdfe9e3),
                     ),
                     const SizedBox(height: 18),
 
@@ -93,16 +88,23 @@ class FarmerInquiryDetailScreen extends StatelessWidget {
                         backgroundColor: darkGreen,
                         textColor: Colors.white,
                         onTap: () async {
-                          await provider.acceptInquiry(inquiry.id);
+                          final orderId = await provider.acceptInquiry(
+                            inquiry.id,
+                          );
 
                           if (!context.mounted) return;
 
-                          _showSnack(
-                            context,
-                            lang.t("inquiryAcceptedSuccessfully"),
-                          );
+                          if (provider.errorMessage != null) return;
 
-                          Navigator.pop(context);
+                          await provider.fetchFarmerInquiries();
+
+                          if (!context.mounted) return;
+
+                          Navigator.pushReplacementNamed(
+                            context,
+                            orderId == null ? '/orders' : '/order-detail',
+                            arguments: orderId?.toString(),
+                          );
                         },
                       ),
                       const SizedBox(height: 10),
@@ -112,9 +114,7 @@ class FarmerInquiryDetailScreen extends StatelessWidget {
                         backgroundColor: isDark
                             ? Theme.of(context).cardColor
                             : Colors.white,
-                        textColor: isDark
-                            ? Colors.white
-                            : darkGreen,
+                        textColor: isDark ? Colors.white : darkGreen,
                         borderColor: isDark
                             ? Colors.white24
                             : const Color(0xff49c982),
@@ -123,10 +123,7 @@ class FarmerInquiryDetailScreen extends StatelessWidget {
 
                           if (!context.mounted) return;
 
-                          _showSnack(
-                            context,
-                            lang.t("inquiryDeclined"),
-                          );
+                          _showSnack(context, lang.t("inquiryDeclined"));
 
                           Navigator.pop(context);
                         },
@@ -134,38 +131,47 @@ class FarmerInquiryDetailScreen extends StatelessWidget {
                       const SizedBox(height: 12),
                     ],
 
+                    if (isAccepted) ...[
+                      FarmerInquiryActionButton(
+                        title: lang.t("viewOrder"),
+                        icon: Icons.receipt_long_outlined,
+                        backgroundColor: darkGreen,
+                        textColor: Colors.white,
+                        onTap: () => Navigator.pushNamed(
+                          context,
+                          inquiry.orderId == null ? '/orders' : '/order-detail',
+                          arguments: inquiry.orderId?.toString(),
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                    ],
+
                     FarmerInquiryActionButton(
                       title: lang.t("messageBuyer"),
                       icon: Icons.chat_bubble_outline_rounded,
                       backgroundColor: isPending
                           ? (isDark
-                          ? Theme.of(context).cardColor
-                          : const Color(0xffe7eee9))
+                                ? Theme.of(context).cardColor
+                                : const Color(0xffe7eee9))
                           : darkGreen,
                       textColor: isPending
-                          ? (isDark
-                          ? Colors.white
-                          : const Color(0xff222222))
+                          ? (isDark ? Colors.white : const Color(0xff222222))
                           : Colors.white,
                       borderColor: isPending
-                          ? (isDark
-                          ? Colors.white12
-                          : const Color(0xffdce7df))
+                          ? (isDark ? Colors.white12 : const Color(0xffdce7df))
                           : darkGreen,
                       onTap: () {
                         if (inquiry.status.toLowerCase() == "accepted") {
-                          final currentUserId = context
-                              .read<AuthProvider>()
-                              .userId
-                              ?.toString() ??
+                          final currentUserId =
+                              context.read<AuthProvider>().userId?.toString() ??
                               '';
 
                           if (currentUserId.isEmpty) {
                             _showSnack(
                               context,
-                              context
-                                  .read<LanguageProvider>()
-                                  .t("loginInformationNotFound"),
+                              context.read<LanguageProvider>().t(
+                                "loginInformationNotFound",
+                              ),
                             );
                             return;
                           }
@@ -191,9 +197,9 @@ class FarmerInquiryDetailScreen extends StatelessWidget {
                         } else {
                           _showSnack(
                             context,
-                            context
-                                .read<LanguageProvider>()
-                                .t("chatAcceptedOnly"),
+                            context.read<LanguageProvider>().t(
+                              "chatAcceptedOnly",
+                            ),
                           );
                         }
                       },
@@ -215,9 +221,7 @@ class FarmerInquiryDetailScreen extends StatelessWidget {
         content: Text(message),
         backgroundColor: darkGreen,
         behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       ),
     );
   }

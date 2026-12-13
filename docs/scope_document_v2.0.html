@@ -1,0 +1,1088 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>AgriConnect Scope Document Version 2.0</title>
+<style>
+  @page {
+    size: A4;
+    margin: 1in;
+  }
+  body {
+    font-family: 'Times New Roman', Times, serif;
+    font-size: 12pt;
+    line-height: 1.25;
+    color: #000000;
+    margin: 0;
+    padding: 0;
+    text-align: justify;
+  }
+  .page {
+    page-break-after: always;
+    min-height: 90vh;
+  }
+  .page:last-child {
+    page-break-after: auto;
+  }
+  .center {
+    text-align: center;
+  }
+  .right {
+    text-align: right;
+  }
+  .bold {
+    font-weight: bold;
+  }
+  .italic {
+    font-style: italic;
+  }
+  
+  /* Titles & Headings */
+  h1.title-main {
+    font-size: 20pt;
+    font-weight: bold;
+    text-align: center;
+    margin-top: 30pt;
+    margin-bottom: 6pt;
+  }
+  h2.title-sub {
+    font-size: 14pt;
+    font-weight: bold;
+    text-align: center;
+    margin-top: 4pt;
+    margin-bottom: 24pt;
+  }
+  h1.section-heading {
+    font-size: 14pt;
+    font-weight: bold;
+    text-align: left;
+    margin-top: 18pt;
+    margin-bottom: 8pt;
+  }
+  h2.subsection-heading {
+    font-size: 12.5pt;
+    font-weight: bold;
+    text-align: left;
+    margin-top: 14pt;
+    margin-bottom: 6pt;
+  }
+  h3.subsubsection-heading {
+    font-size: 12pt;
+    font-weight: bold;
+    text-align: left;
+    margin-top: 10pt;
+    margin-bottom: 4pt;
+  }
+  
+  p {
+    margin-top: 0;
+    margin-bottom: 8pt;
+    text-align: justify;
+  }
+  
+  ul {
+    margin-top: 4pt;
+    margin-bottom: 8pt;
+    padding-left: 24pt;
+  }
+  li {
+    margin-bottom: 4pt;
+  }
+  
+  /* Tables */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 10pt;
+    margin-bottom: 12pt;
+    font-size: 10.5pt;
+  }
+  th, td {
+    border: 1px solid #000000;
+    padding: 6pt 8pt;
+    vertical-align: top;
+    text-align: left;
+  }
+  th {
+    background-color: #f2f2f2;
+    font-weight: bold;
+  }
+  .caption {
+    font-style: italic;
+    font-size: 11pt;
+    margin-top: 4pt;
+    margin-bottom: 10pt;
+    text-align: center;
+  }
+  .table-caption {
+    font-weight: bold;
+    font-size: 11pt;
+    margin-top: 12pt;
+    margin-bottom: 4pt;
+    text-align: left;
+  }
+  
+  /* Category Box */
+  .category-box {
+    border: 1px solid #000000;
+    padding: 10pt 14pt;
+    margin-top: 8pt;
+    margin-bottom: 16pt;
+    font-size: 10.5pt;
+    line-height: 1.5;
+  }
+  
+  .toc-table {
+    width: 100%;
+    border-collapse: collapse;
+    border: none;
+    font-size: 11pt;
+  }
+  .toc-table td {
+    border: none;
+    padding: 3pt 0;
+  }
+  .toc-dots {
+    border-bottom: 1px dotted #000000;
+    width: 100%;
+    height: 12pt;
+  }
+</style>
+</head>
+<body>
+
+<!-- PAGE 1: TITLE PAGE -->
+<div class="page center">
+  <div style="height: 40pt;"></div>
+  <p style="font-size: 16pt; font-weight: bold; margin-bottom: 4pt;">COMSATS University Islamabad,</p>
+  <p style="font-size: 15pt; font-weight: bold; margin-bottom: 25pt;">Sahiwal Campus</p>
+  
+  <div style="margin: 25pt 0;">
+    <div style="display: inline-block; width: 90pt; height: 90pt; border: 2pt solid #0a2540; border-radius: 50%; line-height: 85pt; font-size: 10pt; font-weight: bold; color: #0a2540;">
+      COMSATS
+    </div>
+  </div>
+  
+  <div style="height: 15pt;"></div>
+  <p style="font-size: 22pt; font-weight: bold; margin-bottom: 6pt;">Project Proposal</p>
+  <p style="font-size: 14pt; font-weight: bold; margin-bottom: 6pt;">(SCOPE DOCUMENT)</p>
+  <p style="font-size: 14pt; font-weight: bold; margin-bottom: 18pt;">for</p>
+  
+  <p style="font-size: 20pt; font-weight: bold; margin-bottom: 8pt;">Agri Connect</p>
+  <p style="font-size: 13pt; font-weight: bold; margin-bottom: 35pt;">Version 2.0</p>
+  
+  <p style="font-size: 14pt; font-weight: bold; margin-bottom: 14pt;">By</p>
+  
+  <table style="width: 55%; margin: 0 auto; border: none; font-size: 12pt;">
+    <tr>
+      <td style="border: none; font-weight: bold; padding: 4pt 0;">M. Abdullah</td>
+      <td style="border: none; font-weight: bold; text-align: right; padding: 4pt 0;">FA23-BSE-072</td>
+    </tr>
+    <tr>
+      <td style="border: none; font-weight: bold; padding: 4pt 0;">M. Ghous</td>
+      <td style="border: none; font-weight: bold; text-align: right; padding: 4pt 0;">FA23-BSE-118</td>
+    </tr>
+    <tr>
+      <td style="border: none; font-weight: bold; padding: 4pt 0;">M. Saad</td>
+      <td style="border: none; font-weight: bold; text-align: right; padding: 4pt 0;">FA23-BSE-135</td>
+    </tr>
+  </table>
+  
+  <div style="height: 40pt;"></div>
+  <p style="font-size: 14pt; font-weight: bold; font-style: italic; margin-bottom: 4pt;">Supervisor</p>
+  <p style="font-size: 13pt; font-weight: bold;">Ms. Hafsa Saleem</p>
+</div>
+
+<!-- PAGE 2: REVISION HISTORY -->
+<div class="page">
+  <p style="font-size: 13pt; font-weight: bold; margin-bottom: 6pt;">Bachelor of Science in Computer Science (2023-2027)</p>
+  <p style="font-size: 12pt; font-weight: bold; margin-bottom: 14pt;">SCOPE DOCUMENT REVISION HISTORY</p>
+  
+  <table>
+    <thead>
+      <tr>
+        <th style="width: 8%; text-align: center;">No.</th>
+        <th style="width: 46%;">Comment</th>
+        <th style="width: 46%;">Action</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td style="text-align: center; font-weight: bold;">1.0</td>
+        <td>Initial Scope Proposal Draft outlining foundational concepts and planned modules.</td>
+        <td>Approved Version 1.0 baseline documentation.</td>
+      </tr>
+      <tr>
+        <td style="text-align: center; font-weight: bold;">2.0</td>
+        <td>
+          Comprehensive revision to accurately reflect the implemented AgriConnect architecture and functionality:
+          <br>• Refined scope to focus on commercial trading and eliminate unfeasible diagnostic proposals.
+          <br>• Updated AI pricing module to <b>AI Fair Price Advisor</b> based on market data, seasonal trends, and location without unrealistic guarantees.
+          <br>• Added documented <b>Inquiry & Offer Negotiation Module</b> (buyer inquiry, offered price, farmer accept/reject).
+          <br>• Updated Communication Module to direct <b>In-App Chat</b> replacing phone/email dependencies.
+          <br>• Added <b>Weather Forecast Module</b> powered by OpenWeatherMap API.
+          <br>• Added <b>Voice Assistant Module</b> (speech-to-text accessibility).
+          <br>• Updated Crop Management with device GPS and interactive map location picker.
+          <br>• Added <b>Customer Support Module</b> with ticketing and status tracking.
+          <br>• Updated <b>Admin Module</b> to fully implemented dashboard and moderation suite.
+          <br>• Corrected cloud image storage to <b>Cloudinary</b>.
+          <br>• Updated tools and technologies: PostgreSQL on Supabase, Render cloud hosting, Flutter, DRF.
+          <br>• Updated Agile process methodology to completed past sprints.
+          <br>• Updated team responsibilities to match actual development work performed.
+        </td>
+        <td>Approved Version 2.0 Scope Document for Final Year Project Evaluation.</td>
+      </tr>
+    </tbody>
+  </table>
+  
+  <div style="height: 40pt;"></div>
+  <table style="width: 100%; border: none; font-size: 12pt;">
+    <tr>
+      <td style="border: none; width: 25%; font-weight: bold;">Supervisor Signature:</td>
+      <td style="border: none; border-bottom: 1px solid #000; width: 35%;"></td>
+      <td style="border: none; width: 10%; font-weight: bold; text-align: right;">Date:</td>
+      <td style="border: none; border-bottom: 1px solid #000; width: 30%;"></td>
+    </tr>
+  </table>
+</div>
+
+<!-- PAGE 3 & 4: TABLE OF CONTENTS -->
+<div class="page">
+  <h1 class="title-main" style="margin-top: 10pt; margin-bottom: 18pt;">Table of Contents</h1>
+  
+  <table class="toc-table">
+    <tr><td>1. Introduction</td><td class="right">8</td></tr>
+    <tr><td>2. Problem Statement</td><td class="right">8</td></tr>
+    <tr><td>3. Problem Solution for Proposed System</td><td class="right">8</td></tr>
+    <tr><td>4. Related System Analysis/Literature Review</td><td class="right">9</td></tr>
+    <tr><td>5. Advantages/Benefits of Proposed System</td><td class="right">10</td></tr>
+    <tr><td>6. Scope</td><td class="right">10</td></tr>
+    <tr><td>7. Modules</td><td class="right">11</td></tr>
+    <tr><td style="padding-left: 20pt;">Module 1: Authentication Module</td><td class="right">11</td></tr>
+    <tr><td style="padding-left: 20pt;">Module 2: User profile Module</td><td class="right">11</td></tr>
+    <tr><td style="padding-left: 20pt;">Module 3: Crop Management Module</td><td class="right">12</td></tr>
+    <tr><td style="padding-left: 20pt;">Module 4: Browse & Search Module</td><td class="right">12</td></tr>
+    <tr><td style="padding-left: 20pt;">Module 5: Inquiry & Offer Module</td><td class="right">12</td></tr>
+    <tr><td style="padding-left: 20pt;">Module 6: Direct Communication & Chat Module</td><td class="right">12</td></tr>
+    <tr><td style="padding-left: 20pt;">Module 7: Notification Module</td><td class="right">13</td></tr>
+    <tr><td style="padding-left: 20pt;">Module 8: AI Fair Price Advisor Module</td><td class="right">13</td></tr>
+    <tr><td style="padding-left: 20pt;">Module 9: Weather Forecast Module</td><td class="right">13</td></tr>
+    <tr><td style="padding-left: 20pt;">Module 10: Voice Assistant Module</td><td class="right">13</td></tr>
+    <tr><td style="padding-left: 20pt;">Module 11: Customer Support Module</td><td class="right">14</td></tr>
+    <tr><td style="padding-left: 20pt;">Module 12: Admin Module</td><td class="right">14</td></tr>
+    <tr><td>8. System Limitations/Constraints</td><td class="right">14</td></tr>
+    <tr><td>9. Software Process Methodology</td><td class="right">14</td></tr>
+    <tr><td>10. Tools and Technologies</td><td class="right">15</td></tr>
+    <tr><td>11. Project Stakeholders and Roles</td><td class="right">16</td></tr>
+    <tr><td>12. Team Members Individual Tasks/Work Division</td><td class="right">16</td></tr>
+    <tr><td>13. Data Gathering Approach</td><td class="right">17</td></tr>
+    <tr><td>14. Concepts</td><td class="right">18</td></tr>
+    <tr><td style="padding-left: 20pt;">Concept 1: REST APIs</td><td class="right">18</td></tr>
+    <tr><td style="padding-left: 20pt;">Concept 2: Authentication (JWT)</td><td class="right">18</td></tr>
+    <tr><td style="padding-left: 20pt;">Concept 3: Database Management</td><td class="right">18</td></tr>
+    <tr><td style="padding-left: 20pt;">Concept 4: Mobile UI/UX Design</td><td class="right">18</td></tr>
+    <tr><td style="padding-left: 20pt;">Concept 5: Firebase Cloud Messaging (FCM)</td><td class="right">19</td></tr>
+    <tr><td style="padding-left: 20pt;">Concept 6: Cloud-Based Image Storage (Cloudinary)</td><td class="right">19</td></tr>
+    <tr><td style="padding-left: 20pt;">Concept 7: Artificial Intelligence & Machine Learning</td><td class="right">19</td></tr>
+    <tr><td style="padding-left: 20pt;">Concept 8: Geolocation & Map Services</td><td class="right">19</td></tr>
+    <tr><td style="padding-left: 20pt;">Concept 9: Weather Services</td><td class="right">19</td></tr>
+    <tr><td style="padding-left: 20pt;">Concept 10: Speech Recognition & Voice Interaction</td><td class="right">19</td></tr>
+    <tr><td>15. Gantt chart</td><td class="right">20</td></tr>
+    <tr><td>16. Mockups</td><td class="right">21</td></tr>
+    <tr><td style="padding-left: 20pt;">Splash Screens</td><td class="right">21</td></tr>
+    <tr><td style="padding-left: 20pt;">Login Screen</td><td class="right">22</td></tr>
+    <tr><td style="padding-left: 20pt;">Signup Screen</td><td class="right">23</td></tr>
+    <tr><td style="padding-left: 20pt;">Farmer Screen</td><td class="right">24</td></tr>
+    <tr><td style="padding-left: 20pt;">Buyer Screen</td><td class="right">25</td></tr>
+    <tr><td style="padding-left: 20pt;">Farmer Upload Screen</td><td class="right">26</td></tr>
+    <tr><td style="padding-left: 20pt;">Notification Screen</td><td class="right">27</td></tr>
+    <tr><td style="padding-left: 20pt;">Profile Screen</td><td class="right">28</td></tr>
+    <tr><td>17. Conclusion</td><td class="right">28</td></tr>
+    <tr><td>18. References</td><td class="right">29</td></tr>
+    <tr><td>19. Plagiarism Report</td><td class="right">29</td></tr>
+  </table>
+</div>
+
+<!-- PAGE 5: LIST OF FIGURES -->
+<div class="page">
+  <h1 class="title-main" style="margin-top: 10pt; margin-bottom: 24pt;">List of Figure</h1>
+  
+  <table class="toc-table">
+    <tr><td>Figure 1 gantt chart</td><td class="right">20</td></tr>
+    <tr><td>Figure 2- Splash Screens</td><td class="right">21</td></tr>
+    <tr><td>Figure 3- Login Screen</td><td class="right">22</td></tr>
+    <tr><td>Figure 4- Signup Screen</td><td class="right">23</td></tr>
+    <tr><td>Figure 5- Farmer Screen</td><td class="right">24</td></tr>
+    <tr><td>Figure 6- Buyer Screen</td><td class="right">25</td></tr>
+    <tr><td>Figure 7- Farmer Upload Screen</td><td class="right">26</td></tr>
+    <tr><td>Figure 8- Notification Screen</td><td class="right">27</td></tr>
+    <tr><td>Figure 9- Profile Screen</td><td class="right">28</td></tr>
+  </table>
+</div>
+
+<!-- PAGE 6: LIST OF TABLES -->
+<div class="page">
+  <h1 class="title-main" style="margin-top: 10pt; margin-bottom: 24pt;">List of Table</h1>
+  
+  <table class="toc-table">
+    <tr><td>Table 1: Related System Analysis with proposed project solution</td><td class="right">9</td></tr>
+    <tr><td>Table 2: Tools and Technologies Used in Agri Connect System</td><td class="right">15</td></tr>
+    <tr><td>Table 3: Project Stakeholders and their Roles</td><td class="right">16</td></tr>
+    <tr><td>Table 4: Team Members Individual Tasks/Work Division</td><td class="right">16</td></tr>
+  </table>
+</div>
+
+<!-- PAGE 7: PROJECT CATEGORY & ABSTRACT -->
+<div class="page">
+  <p style="font-size: 13pt; font-weight: bold; margin-bottom: 4pt;">Project Category:</p>
+  <div class="category-box">
+    A- Desktop Application/Information System &nbsp;&nbsp;&nbsp;&nbsp; B- Web Application/Web Application based Information System<br>
+    C- Problem Solving and Artificial Intelligence &nbsp;&nbsp;&nbsp;&nbsp; D- Simulation and Modeling<br>
+    <b>[X] E- Smartphone Application</b> &nbsp;&nbsp;&nbsp;&nbsp; F- Smartphone Game<br>
+    G- Networks &nbsp;&nbsp;&nbsp;&nbsp; H- Image Processing &nbsp;&nbsp;&nbsp;&nbsp; Other (specify category)
+  </div>
+  
+  <h1 class="section-heading" style="font-size: 15pt; margin-top: 16pt; margin-bottom: 10pt;">Abstract</h1>
+  
+  <p>AgriConnect is a mobile-first digital marketplace designed to modernize the agricultural trading ecosystem in Pakistan by creating a direct and transparent connection between farmers and buyers. The platform addresses traditional supply chain inefficiencies where intermediaries reduce farmers' profits and increase costs for buyers. Farmers can digitally list their agricultural produce by providing details such as crop name, category, quantity, unit, pricing, location, harvest date, and crop images, while buyers can browse, search, and filter listings according to their specific commercial requirements. In addition to marketplace functionalities, the system integrates intelligent agricultural and communication features to streamline trade interactions.</p>
+  
+  <p>To digitize agricultural price negotiation, AgriConnect introduces a structured Inquiry and Offer mechanism where buyers submit formal inquiries with requested quantities and proposed offered prices. Farmers review the offered price against their asking price and can formally accept or reject the inquiry. Upon acceptance, the system enables direct in-app chat communication between the farmer and buyer, allowing them to coordinate logistics, delivery schedules, and transaction details securely within the application.</p>
+  
+  <p>The system integrates an AI Fair Price Advisor designed to help farmers make informed crop pricing decisions using market-related information and historical data. By analyzing factors such as crop type, farmer location, regional mandi prices, seasonal trends, and historical market conditions, the AI Fair Price Advisor provides estimated market-based price guidance and actionable insights. Furthermore, AgriConnect incorporates supporting agricultural utilities, including real-time weather information and localized forecasts via OpenWeatherMap, an on-device Speech-to-Text Voice Assistant for hands-free voice search and enhanced accessibility, an in-app Customer Support ticketing desk, and a comprehensive Admin Dashboard for platform moderation and oversight.</p>
+  
+  <p>AgriConnect leverages Flutter for cross-platform mobile development, Django REST Framework for scalable backend services, PostgreSQL hosted on Supabase for relational database management, Cloudinary for high-performance cloud image storage, and Firebase Cloud Messaging for real-time alerts. By combining direct digital trading, structured price negotiation, direct chat, market-based price advisory, and accessible tools, AgriConnect aims to improve transparency, accessibility, and profitability across Pakistan's agricultural sector.</p>
+</div>
+
+<!-- PAGE 8: INTRODUCTION & PROBLEM STATEMENT & PROBLEM SOLUTION -->
+<div class="page">
+  <h1 class="section-heading">1. Introduction</h1>
+  <p>With the advancement of mobile and cloud technologies, digital platforms have become vital components of modern agriculture. In developing agricultural economies like Pakistan, digital tools help improve market transparency, streamline commercial communication, and empower producers with timely information. To enhance trading efficiency, AgriConnect integrates marketplace functionalities with intelligent decision support, including direct crop trading, an AI Fair Price Advisor, real-time weather information, voice-assisted interaction, and integrated in-app messaging.</p>
+  
+  <p>The core purpose of AgriConnect is to establish an accessible, direct channel between agricultural producers and commercial buyers. Traditional agricultural commerce frequently forces farmers to sell produce through localized grain markets (mandis) without prior knowledge of prevailing market demand or price trends. By enabling farmers to publish comprehensive crop listings and receive structured buyer inquiries, AgriConnect ensures that price bargaining occurs in a transparent, documented manner. Furthermore, the AI Fair Price Advisor provides estimated market-based price guidance by analyzing historical mandi records, regional price patterns, and crop parameters, assisting farmers in establishing fair asking prices.</p>
+  
+  <p>By combining direct marketplace workflows, structured price negotiation, in-app chat, weather updates, voice interaction, and administrative oversight into a cohesive mobile application, AgriConnect aims to create a more intelligent, transparent, and equitable agricultural ecosystem that benefits both farmers and buyers.</p>
+  
+  <h1 class="section-heading">2. Problem Statement</h1>
+  <p>Farmers in Pakistan face multiple challenges in selling their crops and managing agricultural activities effectively. The traditional agricultural supply chain includes several layers of intermediaries and commission agents (arthees) who reduce farmers' profits while increasing prices for downstream buyers. Additionally, the agricultural market lacks pricing transparency, making it difficult for farmers to estimate fair crop prices or assess prevailing mandi trends across different districts.</p>
+  
+  <p>One major issue is the absence of accessible market guidance systems that can assist farmers in determining suitable selling prices based on historical and current market trends [2]. Farmers often sell their harvested crops under urgency without understanding market conditions or expected price fluctuations, resulting in financial losses and poor commercial decision-making.</p>
+  
+  <p>Another significant challenge is the lack of direct communication and structured negotiation mechanisms between farmers and buyers. On generic classifieds or unorganized channels, buyers and farmers must rely on unmonitored external phone calls or text messages, leading to uncoordinated bargaining and lost trade opportunities. Furthermore, farmers frequently lack convenient access to supporting agricultural information, such as hyper-local weather forecasts to plan harvesting, or accessible digital interfaces that cater to users with limited technical literacy [4].</p>
+  
+  <p>This project addresses these challenges by developing AgriConnect, an intelligent mobile platform that combines direct crop trading with structured price inquiry workflows, direct in-app chat, market-based price advisory, localized weather updates, voice assistance, and platform governance.</p>
+  
+  <h1 class="section-heading">3. Problem Solution for Proposed System</h1>
+  <p>AgriConnect provides a digital platform where farmers can list and manage their agricultural products while directly communicating and negotiating with buyers. The proposed system improves transparency and removes unnecessary intermediaries from the agricultural supply chain by establishing a direct peer-to-peer marketplace.</p>
+</div>
+
+<!-- PAGE 9: PROBLEM SOLUTION (cont.) & RELATED SYSTEMS & TABLE 1 -->
+<div class="page">
+  <p>Farmers can digitally publish their crop availability, specifying crop name, category, quantity, unit of measurement, asking price, harvest date, location coordinates via device GPS or interactive map selection, and high-resolution crop photos uploaded to Cloudinary. Buyers can browse, search, and filter listings across various categories and districts, comparing produce in a centralized environment.</p>
+  
+  <p>To provide a structured and transparent negotiation flow, the platform implements an Inquiry and Offer module. Buyers submit formal inquiries specifying requested quantities, proposed offered prices, and delivery preferences. Farmers review the offered price against their asking price and have the capability to accept or reject the proposal. Once an offer is accepted, the system initiates direct in-app chat communication between the buyer and farmer, allowing them to coordinate delivery, sample inspection, and transaction details securely within the application.</p>
+  
+  <p>To further enhance the system, the AI Fair Price Advisor is integrated into the platform. This module uses machine learning algorithms and historical market data to provide market-based price guidance based on crop type, quantity, farmer location, and prevailing mandi records. The system provides estimated price ranges, monthly percentage variations, confidence scores, and contextual selling recommendations to assist farmers in making informed selling and pricing decisions. In addition, real-time agricultural weather forecasts and voice-assisted navigation empower farmers with actionable information and effortless accessibility.</p>
+  
+  <h1 class="section-heading">4. Related System Analysis/Literature Review</h1>
+  <p><b>1. OLX Pakistan</b><br>
+  OLX is a general-purpose classifieds marketplace that lacks agriculture-specific features [5]. It does not provide specialized tools for crop trading, standardized agricultural units, formal inquiry-offer workflows, or farmer-focused functionalities. The proposed system offers a dedicated platform designed specifically for agricultural products and structured negotiations.</p>
+  
+  <p><b>2. DARAZ</b><br>
+  Daraz is an e-commerce platform primarily designed for retail consumer products and packaged goods [6]. It does not facilitate direct farmer-buyer price bargaining, bulk agricultural trading, or harvest scheduling. The proposed system enables direct farmer-buyer interaction, structured offer acceptance, and integrated chat.</p>
+  
+  <p><b>3. Crop2Cash (International)</b><br>
+  Crop2Cash provides digital financial solutions for farmers in international regions but is not localized for Pakistan's agricultural market [7]. Regional adaptation, local mandi integration, and local language support remain challenges. The proposed system is tailored specifically for the Pakistani agricultural market with bilingual support (English and Urdu) and domestic mandi pricing guidance.</p>
+  
+  <p class="table-caption">Table 1: Related System Analysis with proposed project solution</p>
+  <table>
+    <thead>
+      <tr>
+        <th style="width: 25%;">Application Name</th>
+        <th style="width: 37%;">Weakness</th>
+        <th style="width: 38%;">Proposed Project Solution</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><b>OLX</b></td>
+        <td>No agriculture-specific features; lacks structured inquiry/offer negotiation; unorganized communication.</td>
+        <td>Dedicated crop marketplace with structured crop attributes, formal inquiry/offer workflows, and in-app chat.</td>
+      </tr>
+      <tr>
+        <td><b>DARAZ</b></td>
+        <td>No direct farmer-buyer interaction; retail B2C model unsuitable for bulk agricultural trade.</td>
+        <td>Direct farmer-buyer interaction, structured price negotiation, and direct communication system.</td>
+      </tr>
+      <tr>
+        <td><b>Crop2Cash</b></td>
+        <td>Not localized for Pakistan; lacks domestic mandi data, Urdu interface, and regional weather.</td>
+        <td>Localized solution tailored to Pakistan's mandi ecosystem with bilingual UI and regional advisory tools.</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- PAGE 10: BENEFITS & SCOPE -->
+<div class="page">
+  <h1 class="section-heading">5. Advantages/Benefits of Proposed System</h1>
+  <ul>
+    <li>Provides direct market access to farmers, connecting them with commercial and wholesale buyers.</li>
+    <li>Eliminates intermediaries and commission agents from the agricultural supply chain.</li>
+    <li>Improves transparency in crop trading and pricing across different regions.</li>
+    <li>Enables structured price negotiation through formal inquiry submission and accept/reject workflows.</li>
+    <li>Facilitates direct farmer-buyer communication through integrated in-app messaging.</li>
+    <li>Provides market-based price guidance through the AI Fair Price Advisor to assist in informed selling decisions.</li>
+    <li>Delivers timely notifications via Firebase Cloud Messaging for inquiries, offers, and chat messages.</li>
+    <li>Provides convenient weather information and forecasts to support harvesting and transport planning.</li>
+    <li>Improves accessibility for rural users through voice-based search and speech-to-text assistance.</li>
+    <li>Enables precise farm location identification through device GPS and interactive map selection.</li>
+    <li>Provides dedicated in-app customer support for issue reporting and dispute resolution.</li>
+    <li>Enhances usability across diverse user groups through bilingual English/Urdu support and Light/Dark themes.</li>
+    <li>Ensures scalable and reliable cloud-based image storage using Cloudinary.</li>
+  </ul>
+  
+  <h1 class="section-heading">6. Scope</h1>
+  <p>AgriConnect is a mobile-based digital marketplace designed for farmers and buyers. The system allows users to register, log in, verify accounts via email OTP, and manage agricultural crop listings through a user-friendly mobile application. Farmers can add, update, and delete crop listings, while buyers can browse, search, and filter listings according to their specific commercial requirements.</p>
+  
+  <p>The system displays detailed crop information including crop name, category, quantity, unit, pricing, harvest date, location, quality badges, and crop images. To support authentic trade negotiations, buyers can submit formal inquiries proposing specific quantities and offered prices. Farmers review these inquiries and can accept or reject the offer. Upon acceptance, both parties can communicate directly through integrated in-app chat, eliminating reliance on external unmonitored communication.</p>
+</div>
+
+<!-- PAGE 11: SCOPE (cont.) & MODULES (Module 1, Module 2) -->
+<div class="page">
+  <p>In addition to core marketplace functionalities, the project integrates intelligent decision-support and accessibility features. The AI Fair Price Advisor module provides market-based price guidance to assist farmers in establishing suitable asking prices. The advisory process considers factors such as crop type, quantity, farmer location, and historical mandi pricing records, providing estimated price ranges, monthly percentage trends, and confidence scores without claiming guaranteed future prices.</p>
+  
+  <p>The application also includes a Weather Forecast module providing real-time weather data and forecasts via OpenWeatherMap, a Voice Assistant module enabling speech-to-text voice interaction for enhanced accessibility, an in-app Customer Support ticketing desk, and an Admin module for user and listing moderation. The project focuses on implementing secure JWT authentication, robust CRUD operations, multi-parameter search, cloud media storage with Cloudinary, and push notifications while maintaining high usability, performance, and scalability.</p>
+  
+  <h1 class="section-heading">7. Modules</h1>
+  
+  <h2 class="subsection-heading">Module 1: Authentication Module</h2>
+  <p>The Authentication Module is responsible for managing secure access to the AgriConnect system [8]. It allows users to register and log in to the application using their credentials, including full name, email, phone number, password, and designated role (Farmer or Buyer). During registration, the system validates user information and requires email OTP verification to prevent duplicate or fraudulent accounts.</p>
+  
+  <p>This module implements JWT (JSON Web Token) authentication using SimpleJWT to maintain secure, stateless communication between the Flutter mobile application and the Django REST backend. Once a user successfully authenticates, the system generates secure access and refresh tokens used to verify identity in subsequent requests. The module manages role-based access control, ensuring farmers and buyers access appropriate features. It also provides password recovery and reset functionalities via email OTP, ensuring robust protection of user accounts and sensitive data.</p>
+  
+  <h2 class="subsection-heading">Module 2: User profile Module</h2>
+  <p>The User Profile Module enables users to create, view, manage, and update their personal and commercial information within the system. Farmers and buyers can edit profile details such as name, contact phone number, address, profile picture, and account settings.</p>
+  
+  <p>This module ensures that all user information is stored securely in the PostgreSQL database with proper validation. Profile photographs are uploaded to Cloudinary, with secure URLs maintained in the database. Farmers can maintain business and farm location details, while buyers can configure purchasing preferences. The module also provides access to language selection (English/Urdu), display theme toggles (Light/Dark), customer support, and secure logout, enhancing personalized account management.</p>
+</div>
+
+<!-- PAGE 12: MODULES (Module 3, Module 4, Module 5, Module 6) -->
+<div class="page">
+  <h2 class="subsection-heading">Module 3: Crop Management Module</h2>
+  <p>The Crop Management Module is one of the core functionalities of AgriConnect. It allows farmers to digitally manage their agricultural inventory through CRUD operations (Create, Read, Update, Delete). Farmers can add crop listings by entering details including crop name, agricultural category, available quantity, unit of measurement (kg, maund, ton), asking price per unit, harvest date, quality indicators (Organic, Premium Grade, Delivery Available), and description.</p>
+  
+  <p>Uploaded crop images are stored using Cloudinary, ensuring fast loading and high reliability, while structured listing information is stored in the PostgreSQL database [9]. The module incorporates location selection through current device GPS coordinates or interactive map picker (`flutter_map`) with automated reverse geocoding. Farmers retain complete ownership of their listings and can update prices, adjust quantities, or delete listings when produce is sold.</p>
+  
+  <h2 class="subsection-heading">Module 4: Browse & Search Module</h2>
+  <p>The Browse & Search Module allows buyers to efficiently explore available crop listings across Pakistan. Buyers can browse different categories of crops (Grains, Pulses, Vegetables, Fruits, Cash Crops) and apply filters such as crop category, price range, quantity, and geographic location to locate suitable products according to their commercial requirements.</p>
+  
+  <p>The module implements text and voice search functionality to improve user experience. Buyers can view detailed crop profiles, including high-resolution imagery, pricing, available quantities, harvest dates, farmer details, and verified badges. Buyers can also bookmark preferred listings in a Favorites list. This module improves market transparency by enabling buyers to compare multiple agricultural listings in a centralized digital environment.</p>
+  
+  <h2 class="subsection-heading">Module 5: Inquiry & Offer Module</h2>
+  <p>The Inquiry & Offer Module introduces a structured negotiation workflow that reflects authentic agricultural trading practices. Buyers can submit formal inquiries directly on active crop listings, specifying requested quantity, proposed offered price per unit, preferred delivery date, and a negotiation message.</p>
+  
+  <p>The inquiry is stored in the database and linked to the target crop and farmer. Farmers receive instant notifications and can view incoming inquiries within a dedicated dashboard, reviewing the offered price against their asking price. The farmer has the authority to formally accept or reject the inquiry. The system maintains inquiry statuses (Pending, Accepted, Rejected), ensuring that negotiations are documented and that accepted offers proceed directly to communication.</p>
+  
+  <h2 class="subsection-heading">Module 6: Direct Communication & Chat Module</h2>
+  <p>The Direct Communication & Chat Module facilitates direct interaction between farmers and buyers following inquiry interaction. Once a farmer accepts a buyer's inquiry, the platform automatically links the interaction to a dedicated in-app conversation thread.</p>
+  
+  <p>The module enables real-time messaging between users without requiring external phone calls or third-party apps. Users can discuss transaction details, arrange produce inspections, and coordinate delivery logistics. The module maintains conversation history, chronological message ordering, sender identification via JWT, and message read statuses, establishing trust and accountability throughout the trading process.</p>
+</div>
+
+<!-- PAGE 13: MODULES (Module 7, Module 8, Module 9, Module 10) -->
+<div class="page">
+  <h2 class="subsection-heading">Module 7: Notification Module</h2>
+  <p>The Notification Module is responsible for sending real-time updates and alerts to users through Firebase Cloud Messaging (FCM) [10]. Notifications are generated for important marketplace activities such as new buyer inquiries, offer acceptances or rejections, incoming chat messages, listing status changes, and administrative announcements.</p>
+  
+  <p>This module ensures that users remain informed about marketplace interactions without needing to keep the application continuously open. Farmers receive immediate notifications when buyers submit inquiries or send messages, while buyers receive updates when farmers respond to their offers, supporting timely commercial transactions.</p>
+  
+  <h2 class="subsection-heading">Module 8: AI Fair Price Advisor Module</h2>
+  <p>The AI Fair Price Advisor Module introduces intelligent decision support into AgriConnect to assist farmers in establishing fair, competitive asking prices for their crops. Smallholder farmers often suffer from pricing uncertainty due to lack of access to broader market data. This module analyzes historical crop pricing records, regional mandi trends, crop category, and quantity parameters to generate market-based price guidance.</p>
+  
+  <p>The user specifies the crop type, quantity, and market location. The module calculates an estimated market value range, monthly price variation benchmark (percentage change vs. last month), a prediction confidence level based on data density, 30-day recorded high prices, and contextual selling recommendations (e.g., advising on demand stability). The module provides estimated market guidance to support informed financial planning rather than claiming guaranteed future prices.</p>
+  
+  <h2 class="subsection-heading">Module 9: Weather Forecast Module</h2>
+  <p>The Weather Forecast Module integrates real-time meteorological information into AgriConnect to assist farmers in agricultural planning. By integrating the OpenWeatherMap API, the module provides current weather conditions and multi-day forecasts based on the user's current GPS location or selected district [13].</p>
+  
+  <p>Displayed metrics include ambient temperature, weather conditions, humidity percentage, and wind speed. Access to timely weather information helps farmers make informed decisions regarding crop harvesting, sun drying, and transportation, protecting harvested produce from adverse weather conditions.</p>
+  
+  <h2 class="subsection-heading">Module 10: Voice Assistant Module</h2>
+  <p>The Voice Assistant Module improves platform accessibility for rural farmers who may face literacy challenges or find typing difficult. Leveraging the Flutter `speech_to_text` library, the module enables speech-to-text voice interaction.</p>
+  
+  <p>Users can activate voice input through a microphone button to perform voice-based crop searches, apply category filters, and navigate the application effortlessly. This voice interaction feature significantly lowers the barrier to digital adoption for less tech-savvy users.</p>
+</div>
+
+<!-- PAGE 14: MODULES (Module 11, Module 12) & LIMITATIONS & METHODOLOGY -->
+<div class="page">
+  <h2 class="subsection-heading">Module 11: Customer Support Module</h2>
+  <p>The Customer Support Module provides an integrated channel for users to seek assistance and report issues. Users can access customer support directly from the application and submit requests or complaints regarding technical glitches, listing irregularities, or transaction disputes.</p>
+  
+  <p>Submitted tickets are stored in the database, and users can review their previous support requests alongside real-time status chips (Pending, In Progress, Resolved). This module ensures user grievances are tracked and addressed, reinforcing trust across the platform.</p>
+  
+  <h2 class="subsection-heading">Module 12: Admin Module</h2>
+  <p>The Admin Module provides centralized administrative control and platform governance. It allows authorized administrators to monitor platform activity, review operational metrics, manage user accounts, and moderate crop listings.</p>
+  
+  <p>The administrator accesses an interactive dashboard displaying statistical metrics, including total registered farmers, total buyers, total crop listings, active inquiries, and pending dispute reports. Administrators have the authority to inspect user accounts, suspend or reactivate users, remove fraudulent listings, and manage customer support requests, ensuring marketplace integrity and platform security.</p>
+  
+  <h1 class="section-heading">8. System Limitations/Constraints</h1>
+  <ul>
+    <li><b>Requires Stable Internet Connection:</b> Active internet connectivity is required for API communication, cloud image loading, real-time messaging, and weather data retrieval.</li>
+    <li><b>Online Payment Processing Excluded:</b> Financial transactions are negotiated between parties and executed directly off-platform; in-app payment gateways and escrow processing are not included in this release.</li>
+    <li><b>Advisory Nature of Price Guidance:</b> The AI Fair Price Advisor provides estimated market guidance based on available historical data; it does not guarantee exact future selling prices or hedge against macroeconomic shifts.</li>
+    <li><b>Third-Party API Dependency:</b> Weather information and push notifications depend on the uptime and service availability of OpenWeatherMap and Firebase Cloud Messaging.</li>
+    <li><b>Speech Recognition Hardware Dependency:</b> Voice assistant accuracy depends on device microphone quality, background noise, and OS speech recognition support.</li>
+    <li><b>Academic Prototype Scope:</b> The platform is hosted on cloud deployment tiers (Render, Supabase) designed for academic demonstration and pilot testing.</li>
+  </ul>
+  
+  <h1 class="section-heading">9. Software Process Methodology</h1>
+  <p>The AgriConnect project was developed using the Agile methodology, which is widely recognized for its flexibility, adaptability, and iterative nature [11]. Unlike rigid traditional models, Agile supported continuous refinement through incremental development cycles and regular stakeholder feedback.</p>
+  
+  <p>Development was organized into iterative sprints, each focusing on designing, implementing, and verifying specific modules of the system. This approach allowed the team to deliver working features at each milestone, identify technical hurdles early, and adapt features—such as prioritizing the AI Fair Price Advisor and inquiry-based negotiation workflows—based on actual agricultural requirements.</p>
+</div>
+
+<!-- PAGE 15: TOOLS AND TECHNOLOGIES TABLE -->
+<div class="page">
+  <h1 class="section-heading">10. Tools and Technologies</h1>
+  <p class="table-caption">Table 2: Tools and Technologies Used in Agri Connect System</p>
+  <table>
+    <thead>
+      <tr>
+        <th style="width: 22%;">Category</th>
+        <th style="width: 22%;">Name</th>
+        <th style="width: 14%;">Version</th>
+        <th style="width: 42%;">Rationale</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td rowspan="8"><b>Tools &<br>Technologies</b></td>
+        <td>Android Studio / VS Code</td>
+        <td>Latest</td>
+        <td>Integrated development environments for building, debugging, and testing Flutter and Django components.</td>
+      </tr>
+      <tr>
+        <td>Flutter</td>
+        <td>Latest</td>
+        <td>Cross-platform UI framework for building natively compiled mobile applications for Android and iOS.</td>
+      </tr>
+      <tr>
+        <td>Django</td>
+        <td>Latest</td>
+        <td>High-level Python web framework providing architectural security and ORM capabilities.</td>
+      </tr>
+      <tr>
+        <td>Django REST Framework</td>
+        <td>Latest</td>
+        <td>Toolkit for developing robust, scalable, and serialized RESTful APIs.</td>
+      </tr>
+      <tr>
+        <td>PostgreSQL</td>
+        <td>Latest</td>
+        <td>ACID-compliant relational database management system for storing structured application data.</td>
+      </tr>
+      <tr>
+        <td>Supabase</td>
+        <td>Latest</td>
+        <td>Cloud-hosted PostgreSQL service providing reliable database persistence and connection management.</td>
+      </tr>
+      <tr>
+        <td>Cloudinary</td>
+        <td>Latest</td>
+        <td>Cloud-based media management service for uploading, optimizing, and serving crop and profile images.</td>
+      </tr>
+      <tr>
+        <td>Render</td>
+        <td>Latest</td>
+        <td>Cloud hosting platform used for deploying the containerized Django REST backend.</td>
+      </tr>
+      <tr>
+        <td rowspan="7"><b>Services &<br>Libraries</b></td>
+        <td>JSON Web Token (SimpleJWT)</td>
+        <td>Latest</td>
+        <td>Stateless authentication mechanism for secure, role-based API access.</td>
+      </tr>
+      <tr>
+        <td>Firebase Cloud Messaging (FCM)</td>
+        <td>Latest</td>
+        <td>Cross-platform push notification service for delivering instant user alerts.</td>
+      </tr>
+      <tr>
+        <td>OpenWeatherMap API</td>
+        <td>Latest</td>
+        <td>RESTful meteorological API providing real-time weather metrics and localized forecasts.</td>
+      </tr>
+      <tr>
+        <td>Flutter `speech_to_text`</td>
+        <td>Latest</td>
+        <td>Speech recognition plugin enabling voice-assisted search and navigation.</td>
+      </tr>
+      <tr>
+        <td>`flutter_map` & `geocoding`</td>
+        <td>Latest</td>
+        <td>Mapping and reverse geocoding libraries for GPS and interactive map location selection.</td>
+      </tr>
+      <tr>
+        <td>Postman</td>
+        <td>Latest</td>
+        <td>API development platform used for testing, validating, and documenting endpoints.</td>
+      </tr>
+      <tr>
+        <td>Git / GitHub</td>
+        <td>Latest</td>
+        <td>Distributed version control system and repository hosting for team collaboration.</td>
+      </tr>
+      <tr>
+        <td><b>AI & Analytics</b></td>
+        <td>Python / Scikit-learn</td>
+        <td>Latest</td>
+        <td>Data processing and analytics libraries used for historical mandi price trend analysis.</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- PAGE 16: STAKEHOLDERS & TEAM WORK DIVISION -->
+<div class="page">
+  <h1 class="section-heading">11. Project Stakeholders and Roles</h1>
+  <p class="table-caption">Table 3: Project Stakeholders and their Roles</p>
+  <table>
+    <thead>
+      <tr>
+        <th style="width: 30%;">Stakeholder</th>
+        <th style="width: 70%;">Role and Responsibilities</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><b>Project Sponsor</b></td>
+        <td>COMSATS University Islamabad, Sahiwal Campus – provides academic oversight, departmental facilities, and evaluation framework for the Final Year Project.</td>
+      </tr>
+      <tr>
+        <td><b>Project Supervisor</b></td>
+        <td>Ms. Hafsa Saleem – academic mentor providing technical guidance, reviewing project deliverables, and approving scope adjustments throughout the project duration.</td>
+      </tr>
+      <tr>
+        <td><b>FYP Committee</b></td>
+        <td>Responsible for formal evaluation of project deliverables, interim milestones, code reviews, and final defense assessment.</td>
+      </tr>
+      <tr>
+        <td><b>M. Abdullah</b></td>
+        <td>Lead mobile developer responsible for Flutter UI, Authentication Module, User Profile Module, localization (English/Urdu), theme configuration, and documentation.</td>
+      </tr>
+      <tr>
+        <td><b>M. Ghous</b></td>
+        <td>Backend developer responsible for Django REST APIs, PostgreSQL schema design, Crop Management Module, Search & Filter endpoints, Render deployment, and API documentation.</td>
+      </tr>
+      <tr>
+        <td><b>M. Saad</b></td>
+        <td>Full-stack & integration developer responsible for Inquiry & Offer Module integration, In-App Chat Module, Voice Assistant, Weather API, Cloudinary, Admin Dashboard, Support, and system testing.</td>
+      </tr>
+      <tr>
+        <td><b>Farmers (End Users)</b></td>
+        <td>Primary agricultural producers using the platform to list produce, set farm locations, review buyer inquiries/offers, chat with buyers, and access price and weather advisory.</td>
+      </tr>
+      <tr>
+        <td><b>Buyers (End Users)</b></td>
+        <td>Primary commercial consumers using the platform to browse listings, search crops, submit purchase inquiries, and negotiate with farmers directly.</td>
+      </tr>
+      <tr>
+        <td><b>Platform Administrator</b></td>
+        <td>Responsible for monitoring platform health, moderating listings, reviewing dispute reports, and managing user accounts.</td>
+      </tr>
+    </tbody>
+  </table>
+  
+  <h1 class="section-heading">12. Team Members Individual Tasks/Work Division</h1>
+  <p class="table-caption">Table 4: Team Members Individual Tasks/Work Division</p>
+  <table>
+    <thead>
+      <tr>
+        <th style="width: 22%;">Student Name</th>
+        <th style="width: 20%;">Registration Number</th>
+        <th style="width: 58%;">Responsibility / Modules</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><b>M. Abdullah</b></td>
+        <td>FA23-BSE-072</td>
+        <td>Module 1 (Authentication), Module 2 (User Profile) – Flutter mobile UI for core screens, JWT token storage, role selection, email OTP verification, password reset, profile management, English/Urdu localization (`LanguageProvider`), Light/Dark theme switching, and scope document preparation.</td>
+      </tr>
+      <tr>
+        <td><b>M. Ghous</b></td>
+        <td>FA23-BSE-118</td>
+        <td>Module 3 (Crop Management), Module 4 (Browse & Search) – Django REST backend architecture, PostgreSQL database schema design, CRUD API endpoints, multi-parameter search/filter query logic, inquiry/offer database models, Render cloud deployment, and Postman API documentation.</td>
+      </tr>
+      <tr>
+        <td><b>M. Saad</b></td>
+        <td>FA23-BSE-135</td>
+        <td>Module 5 (Inquiry & Offer Integration), Module 6 (In-App Chat), Module 7 (Notification), Module 8 (AI Fair Price Advisor), Module 9 (Weather Forecast), Module 10 (Voice Assistant), Module 11 (Customer Support), Module 12 (Admin) – FCM push notification integration, Cloudinary image upload, direct in-app chat service, OpenWeatherMap integration, voice speech-to-text service, GPS/map integration, Admin dashboard, and end-to-end system testing.</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- PAGE 17: DATA GATHERING APPROACH -->
+<div class="page">
+  <h1 class="section-heading">13. Data Gathering Approach</h1>
+  <p>The requirements for the AgriConnect system were gathered through real-world field research, stakeholder engagement, and domain analysis across the agricultural sector in Punjab [12]. Primary data was gathered by visiting farming communities in Sahiwal, Chichawatni, and surrounding rural areas, conducting face-to-face interviews with smallholder farmers to understand their daily challenges in selling crops, price bargaining, transport logistics, and dependency on commission agents (*arthees*). These field visits provided practical insights into traditional supply chain dynamics at the ground level.</p>
+  
+  <p>In addition, structured consultations were held with mandi workers, commission agents, and wholesale produce buyers at local grain markets. These discussions helped identify the mechanics of intermediary deductions, seasonal price fluctuations, and communication gaps between rural producers and urban buyers. The findings highlighted that digital solutions must offer clear, structured price negotiation rather than unstructured classified advertisements.</p>
+  
+  <p>Secondary research involved examining historical mandi pricing records published by the Punjab Agriculture Marketing Information Service (AMIS) [3]. This historical data provided benchmark parameters, price variances, and regional trends that informed the design of the AI Fair Price Advisor. Furthermore, usability trials of early mockups were conducted with farmers to evaluate font readability, touch target sizing, Urdu terminology, and the utility of speech-to-text voice interaction, ensuring the application was engineered to address real user needs effectively.</p>
+</div>
+
+<!-- PAGE 18: CONCEPTS (Concept 1, 2, 3, 4) -->
+<div class="page">
+  <h1 class="section-heading">14. Concepts</h1>
+  
+  <h2 class="subsection-heading">Concept 1: REST APIs</h2>
+  <p>REST APIs (Representational State Transfer Application Programming Interfaces) enable communication between the mobile client (Flutter) and backend server (Django REST Framework). In AgriConnect, when a user performs an action—such as authenticating, publishing a crop, submitting an inquiry, or sending a chat message—the request is dispatched to the backend via standard HTTP methods (GET, POST, PATCH, DELETE). The server processes the business logic and returns structured JSON responses. This decoupled architecture ensures the frontend and backend remain maintainable, scalable, and independently testable.</p>
+  
+  <h2 class="subsection-heading">Concept 2: Authentication (JWT)</h2>
+  <p>Authentication using JSON Web Tokens (JWT) ensures that only authorized users access system functionalities [8]. Upon successful login, the server generates cryptographically signed Access and Refresh tokens containing user claims and roles. The mobile client attaches this token to HTTP Authorization headers for protected requests. JWT supports role-based access control, ensuring that sensitive operations (such as managing listings or accessing administrative metrics) are restricted strictly to authorized personas.</p>
+  
+  <h2 class="subsection-heading">Concept 3: Database Management</h2>
+  <p>Database management in AgriConnect is handled using PostgreSQL hosted on Supabase. Relational modeling enforces referential integrity through primary and foreign keys, linking farmers to crops, inquiries to buyers and listings, and messages to active inquiries. Database indexing on frequently queried fields (such as crop category, district, and status) optimizes search speed and overall responsiveness, ensuring reliable data persistence.</p>
+  
+  <h2 class="subsection-heading">Concept 4: Mobile UI/UX Design</h2>
+  <p>Mobile UI/UX design focuses on creating an interface that is visually clear, accessible, and responsive. In AgriConnect, layouts are designed to accommodate users with diverse technological literacy. Elements include readable typography, high-contrast visual elements, large touch targets, bilingual English/Urdu support, and Light/Dark themes, ensuring a smooth and intuitive user experience in diverse operating environments.</p>
+</div>
+
+<!-- PAGE 19: CONCEPTS (Concept 5 to 10) -->
+<div class="page">
+  <h2 class="subsection-heading">Concept 5: Firebase Cloud Messaging (FCM)</h2>
+  <p>Firebase Cloud Messaging (FCM) is a cloud messaging service by Google that allows the application to deliver real-time notifications to users [10]. In AgriConnect, FCM notifies farmers and buyers about critical events such as incoming inquiries, offer acceptance/rejection decisions, listing updates, and new chat messages. Notifications are delivered instantly without requiring constant manual app refreshes, improving communication efficiency.</p>
+  
+  <h2 class="subsection-heading">Concept 6: Cloud-Based Image Storage (Cloudinary)</h2>
+  <p>Cloud-based image storage efficiently manages crop and profile images uploaded by users. Instead of storing large binary image files in the relational database, photos are uploaded directly to Cloudinary [9]. The service optimizes image delivery across CDNs, and only the resulting secure image URLs are stored in the PostgreSQL database. This improves application loading speeds and database performance.</p>
+  
+  <h2 class="subsection-heading">Concept 7: Artificial Intelligence & Machine Learning</h2>
+  <p>Artificial Intelligence and machine learning techniques provide data-driven market price guidance in AgriConnect. The AI Fair Price Advisor analyzes historical crop pricing records, seasonal demand trends, crop category, and geographic location to compute estimated price ranges, 30-day highs, confidence indicators, and contextual recommendations, assisting farmers in making informed selling and pricing decisions.</p>
+  
+  <h2 class="subsection-heading">Concept 8: Geolocation & Map Services</h2>
+  <p>Geolocation services allow farmers to capture device GPS coordinates or utilize an interactive map (`flutter_map`) to select their exact farm location. Reverse geocoding translates geographic coordinates into human-readable Pakistani addresses, providing geographic transparency for buyers evaluating transport logistics.</p>
+  
+  <h2 class="subsection-heading">Concept 9: Weather Services</h2>
+  <p>Weather services integrate real-time meteorological information via the OpenWeatherMap API [13]. By supplying location coordinates or district names, the system retrieves current temperatures, humidity, wind conditions, and forecasts, helping farmers protect produce during harvesting and transport.</p>
+  
+  <h2 class="subsection-heading">Concept 10: Speech Recognition & Voice Interaction</h2>
+  <p>Speech recognition converts spoken input into text using on-device speech processing engines. In AgriConnect, speech recognition enables hands-free voice searching and navigation, providing an accessible alternative to keyboard input for rural farmers.</p>
+</div>
+
+<!-- PAGE 20: GANTT CHART -->
+<div class="page center">
+  <h1 class="section-heading" style="text-align: left;">15. Gantt chart</h1>
+  <div style="height: 20pt;"></div>
+  
+  <div style="margin: 20pt auto; width: 95%; border: 1px solid #999; padding: 10pt; text-align: center;">
+    <p style="font-weight: bold; font-size: 13pt; margin-bottom: 4pt;">AgriConnect – Project Gantt Chart</p>
+    <p style="font-size: 10pt; color: #555; margin-bottom: 12pt;">Final Year Project Timeline | April 2025 – March 2026</p>
+    
+    <table style="width: 100%; font-size: 9.5pt; border-collapse: collapse;">
+      <thead>
+        <tr style="background-color: #075739; color: white;">
+          <th style="padding: 6pt; border: 1px solid #444; color: white;">Task / Module</th>
+          <th style="padding: 6pt; border: 1px solid #444; color: white;">Apr</th>
+          <th style="padding: 6pt; border: 1px solid #444; color: white;">May-Jun</th>
+          <th style="padding: 6pt; border: 1px solid #444; color: white;">July</th>
+          <th style="padding: 6pt; border: 1px solid #444; color: white;">August</th>
+          <th style="padding: 6pt; border: 1px solid #444; color: white;">Sep-Oct</th>
+          <th style="padding: 6pt; border: 1px solid #444; color: white;">November</th>
+          <th style="padding: 6pt; border: 1px solid #444; color: white;">Dec-Jan</th>
+          <th style="padding: 6pt; border: 1px solid #444; color: white;">Feb-March</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td>Scope & Requirements</td><td style="background-color: #075739; color: white;">Active</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+        <tr><td>Database Schema & Architecture</td><td></td><td style="background-color: #075739; color: white;">Active</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+        <tr><td>Authentication Module</td><td></td><td></td><td style="background-color: #075739; color: white;">Active</td><td style="background-color: #075739; color: white;">Active</td><td></td><td></td><td></td><td></td></tr>
+        <tr><td>User Profile Module</td><td></td><td></td><td style="background-color: #075739; color: white;">Active</td><td style="background-color: #075739; color: white;">Active</td><td></td><td></td><td></td><td></td></tr>
+        <tr><td>Crop Management Module</td><td></td><td></td><td></td><td style="background-color: #075739; color: white;">Active</td><td style="background-color: #075739; color: white;">Active</td><td></td><td></td><td></td></tr>
+        <tr><td>Browse & Search Module</td><td></td><td></td><td></td><td style="background-color: #075739; color: white;">Active</td><td style="background-color: #075739; color: white;">Active</td><td></td><td></td><td></td></tr>
+        <tr><td>Inquiry & Offer Module</td><td></td><td></td><td></td><td></td><td style="background-color: #075739; color: white;">Active</td><td style="background-color: #075739; color: white;">Active</td><td></td><td></td></tr>
+        <tr><td>Communication Module (Chat)</td><td></td><td></td><td></td><td></td><td style="background-color: #075739; color: white;">Active</td><td style="background-color: #075739; color: white;">Active</td><td></td><td></td></tr>
+        <tr><td>Notification Module (FCM)</td><td></td><td></td><td></td><td></td><td style="background-color: #075739; color: white;">Active</td><td style="background-color: #075739; color: white;">Active</td><td></td><td></td></tr>
+        <tr><td>AI Fair Price Advisor</td><td></td><td></td><td></td><td></td><td></td><td style="background-color: #075739; color: white;">Active</td><td style="background-color: #075739; color: white;">Active</td><td></td></tr>
+        <tr><td>Weather & Voice Assistant</td><td></td><td></td><td></td><td></td><td></td><td style="background-color: #075739; color: white;">Active</td><td style="background-color: #075739; color: white;">Active</td><td></td></tr>
+        <tr><td>Admin & Customer Support</td><td></td><td></td><td></td><td></td><td></td><td></td><td style="background-color: #075739; color: white;">Active</td><td></td></tr>
+        <tr><td>Testing & Bug Fixing</td><td></td><td></td><td></td><td></td><td></td><td></td><td style="background-color: #075739; color: white;">Active</td><td style="background-color: #075739; color: white;">Active</td></tr>
+        <tr><td>Documentation & Defense</td><td></td><td></td><td></td><td></td><td></td><td></td><td style="background-color: #075739; color: white;">Active</td><td style="background-color: #075739; color: white;">Active</td></tr>
+      </tbody>
+    </table>
+  </div>
+  
+  <p class="caption">Figure 1 gantt chart</p>
+</div>
+
+<!-- PAGE 21: MOCKUP 1 SPLASH SCREENS -->
+<div class="page center">
+  <h1 class="section-heading" style="text-align: left;">16. Mockups</h1>
+  <h2 class="subsection-heading" style="text-align: left;">Mockup 1: Splash Screens</h2>
+  <div style="height: 15pt;"></div>
+  
+  <div style="display: inline-block; border: 1px solid #ccc; padding: 10pt; background: #fafafa; border-radius: 8pt; width: 65%;">
+    <p style="font-weight: bold; color: #075739; font-size: 14pt; margin-bottom: 6pt;">AgriConnect</p>
+    <p style="font-size: 11pt; color: #333; margin-bottom: 10pt;">Connecting Farmers with Buyers</p>
+    <div style="border: 1px dashed #075739; padding: 12pt; margin: 8pt 0; background: #fff;">
+      <p style="font-weight: bold; margin-bottom: 4pt;">Sell Crops Directly</p>
+      <p style="font-size: 10pt; color: #555;">Connect with buyers and sell your crops without any middlemen. Get better prices for your harvest.</p>
+    </div>
+    <div style="border: 1px dashed #075739; padding: 12pt; margin: 8pt 0; background: #fff;">
+      <p style="font-weight: bold; margin-bottom: 4pt;">Find Best Crop Prices</p>
+      <p style="font-size: 10pt; color: #555;">Compare prices from multiple buyers and choose the best deal for your agricultural products.</p>
+    </div>
+  </div>
+  
+  <p class="caption">Figure 2- Splash Screens</p>
+  <p style="text-align: left; margin-top: 15pt;">These are the splash screens and provide the best user experience to user when user will open the app.</p>
+</div>
+
+<!-- PAGE 22: MOCKUP 2 LOGIN SCREEN -->
+<div class="page center">
+  <h2 class="subsection-heading" style="text-align: left;">Mockup 2: Login Screen</h2>
+  <div style="height: 15pt;"></div>
+  
+  <div style="display: inline-block; border: 1px solid #ccc; padding: 14pt; background: #fafafa; border-radius: 8pt; width: 60%; text-align: left;">
+    <p style="font-weight: bold; color: #075739; font-size: 15pt; text-align: center; margin-bottom: 4pt;">AgriConnect</p>
+    <p style="font-weight: bold; font-size: 13pt; margin-bottom: 4pt;">Welcome Back</p>
+    <p style="font-size: 10pt; color: #666; margin-bottom: 12pt;">Login to continue to your account</p>
+    
+    <div style="display: flex; justify-content: space-between; margin-bottom: 12pt;">
+      <div style="border: 2px solid #075739; padding: 6pt 12pt; border-radius: 6pt; font-weight: bold; color: #075739; text-align: center; width: 45%;">Farmer</div>
+      <div style="border: 1px solid #ccc; padding: 6pt 12pt; border-radius: 6pt; color: #666; text-align: center; width: 45%;">Buyer</div>
+    </div>
+    
+    <p style="font-size: 10.5pt; font-weight: bold; margin-bottom: 2pt;">Email</p>
+    <div style="border: 1px solid #ccc; padding: 6pt; background: #fff; border-radius: 4pt; margin-bottom: 8pt; font-size: 10pt; color: #888;">Enter your email</div>
+    
+    <p style="font-size: 10.5pt; font-weight: bold; margin-bottom: 2pt;">Password</p>
+    <div style="border: 1px solid #ccc; padding: 6pt; background: #fff; border-radius: 4pt; margin-bottom: 14pt; font-size: 10pt; color: #888;">Enter your password</div>
+    
+    <div style="background: #075739; color: white; font-weight: bold; text-align: center; padding: 8pt; border-radius: 6pt; margin-bottom: 10pt;">Login</div>
+    <p style="text-align: center; font-size: 10pt; color: #555;">Don't have an account? <span style="color: #075739; font-weight: bold;">Sign Up</span></p>
+  </div>
+  
+  <p class="caption">Figure 3- Login Screen</p>
+  <p style="text-align: left; margin-top: 15pt;">After Successful Signup, the above screen is the login screen having two roles farmer and buyer. After successful login the farmer experience the dashboard screen.</p>
+</div>
+
+<!-- PAGE 23: MOCKUP 3 SIGNUP SCREEN -->
+<div class="page center">
+  <h2 class="subsection-heading" style="text-align: left;">Mockup 3: Signup Screen</h2>
+  <div style="height: 15pt;"></div>
+  
+  <div style="display: inline-block; border: 1px solid #ccc; padding: 14pt; background: #fafafa; border-radius: 8pt; width: 60%; text-align: left;">
+    <p style="font-weight: bold; color: #075739; font-size: 15pt; text-align: center; margin-bottom: 4pt;">AgriConnect</p>
+    <p style="font-weight: bold; font-size: 13pt; margin-bottom: 4pt;">Create Account</p>
+    <p style="font-size: 10pt; color: #666; margin-bottom: 10pt;">Sign up to get started</p>
+    
+    <div style="display: flex; justify-content: space-between; margin-bottom: 10pt;">
+      <div style="border: 2px solid #075739; padding: 5pt 10pt; border-radius: 6pt; font-weight: bold; color: #075739; text-align: center; width: 45%;">Farmer</div>
+      <div style="border: 1px solid #ccc; padding: 5pt 10pt; border-radius: 6pt; color: #666; text-align: center; width: 45%;">Buyer</div>
+    </div>
+    
+    <p style="font-size: 10pt; font-weight: bold; margin-bottom: 2pt;">Full Name</p>
+    <div style="border: 1px solid #ccc; padding: 5pt; background: #fff; border-radius: 4pt; margin-bottom: 6pt; font-size: 9.5pt; color: #888;">Enter your full name</div>
+    
+    <p style="font-size: 10pt; font-weight: bold; margin-bottom: 2pt;">Email</p>
+    <div style="border: 1px solid #ccc; padding: 5pt; background: #fff; border-radius: 4pt; margin-bottom: 6pt; font-size: 9.5pt; color: #888;">Enter your email</div>
+    
+    <p style="font-size: 10pt; font-weight: bold; margin-bottom: 2pt;">Phone</p>
+    <div style="border: 1px solid #ccc; padding: 5pt; background: #fff; border-radius: 4pt; margin-bottom: 6pt; font-size: 9.5pt; color: #888;">+92 300 1234567</div>
+    
+    <p style="font-size: 10pt; font-weight: bold; margin-bottom: 2pt;">Password</p>
+    <div style="border: 1px solid #ccc; padding: 5pt; background: #fff; border-radius: 4pt; margin-bottom: 10pt; font-size: 9.5pt; color: #888;">Enter your password</div>
+    
+    <div style="background: #075739; color: white; font-weight: bold; text-align: center; padding: 7pt; border-radius: 6pt;">Sign Up</div>
+  </div>
+  
+  <p class="caption">Figure 4- Signup Screen</p>
+  <p style="text-align: left; margin-top: 15pt;">This is the Signup Screen, it has two roles that is farmer and buyer. After selecting the role the next step will be fulfil the empty text fields for successful signup. After signup, user login the app and according to his role, he will see dashboard.</p>
+</div>
+
+<!-- PAGE 24: MOCKUP 4 FARMER SCREEN -->
+<div class="page center">
+  <h2 class="subsection-heading" style="text-align: left;">Mockup 4: Farmer Screen</h2>
+  <div style="height: 15pt;"></div>
+  
+  <div style="display: inline-block; border: 1px solid #ccc; padding: 12pt; background: #fafafa; border-radius: 8pt; width: 60%; text-align: left;">
+    <div style="background: #075739; color: white; padding: 10pt; border-radius: 6pt; margin-bottom: 10pt;">
+      <p style="font-weight: bold; font-size: 13pt; margin-bottom: 2pt;">Welcome Back!</p>
+      <p style="font-size: 10pt; color: #cdeed3;">Find the best market opportunities today</p>
+    </div>
+    
+    <p style="font-weight: bold; font-size: 11pt; margin-bottom: 6pt;">Categories</p>
+    <div style="display: flex; justify-content: space-between; margin-bottom: 10pt; font-size: 9pt; text-align: center;">
+      <div style="border: 1px solid #ddd; padding: 4pt 6pt; border-radius: 4pt;">Wheat</div>
+      <div style="border: 1px solid #ddd; padding: 4pt 6pt; border-radius: 4pt;">Rice</div>
+      <div style="border: 1px solid #ddd; padding: 4pt 6pt; border-radius: 4pt;">Corn</div>
+      <div style="border: 1px solid #ddd; padding: 4pt 6pt; border-radius: 4pt;">Vegetables</div>
+    </div>
+    
+    <p style="font-weight: bold; font-size: 11pt; margin-bottom: 6pt;">Featured Crops</p>
+    <div style="border: 1px solid #ddd; padding: 8pt; border-radius: 6pt; background: #fff; margin-bottom: 6pt;">
+      <p style="font-weight: bold; font-size: 11pt; margin-bottom: 2pt;">Premium Wheat</p>
+      <p style="color: #075739; font-weight: bold; font-size: 10pt; margin-bottom: 2pt;">PKR 50,000</p>
+      <p style="font-size: 9pt; color: #666;">Punjab, Pakistan • 100 tons available</p>
+    </div>
+  </div>
+  
+  <p class="caption">Figure 5- Farmer Screen</p>
+  <p style="text-align: left; margin-top: 15pt;">After successful login, If the person choose farmer role then the app will display- farmer Screen that allow user to add crop name, price, quantity and location. Also it aware from latest notifications.</p>
+</div>
+
+<!-- PAGE 25: MOCKUP 5 BUYER SCREEN -->
+<div class="page center">
+  <h2 class="subsection-heading" style="text-align: left;">Mockup 5: Buyer Screen</h2>
+  <div style="height: 15pt;"></div>
+  
+  <div style="display: inline-block; border: 1px solid #ccc; padding: 12pt; background: #fafafa; border-radius: 8pt; width: 60%; text-align: left;">
+    <div style="border: 1px solid #ccc; padding: 6pt; background: #fff; border-radius: 6pt; margin-bottom: 10pt; font-size: 10pt; color: #888;">
+      🔍 Search crops, farmers, locations...
+    </div>
+    
+    <p style="font-size: 10pt; color: #666; margin-bottom: 6pt;">3 results found</p>
+    
+    <div style="border: 1px solid #ddd; padding: 8pt; border-radius: 6pt; background: #fff; margin-bottom: 6pt;">
+      <p style="font-weight: bold; font-size: 11pt; margin-bottom: 2pt;">Premium Wheat</p>
+      <p style="color: #075739; font-weight: bold; font-size: 10pt; margin-bottom: 2pt;">PKR 50,000</p>
+      <p style="font-size: 9pt; color: #666;">Punjab • 100 tons available</p>
+    </div>
+    
+    <div style="border: 1px solid #ddd; padding: 8pt; border-radius: 6pt; background: #fff; margin-bottom: 6pt;">
+      <p style="font-weight: bold; font-size: 11pt; margin-bottom: 2pt;">Organic Rice</p>
+      <p style="color: #075739; font-weight: bold; font-size: 10pt; margin-bottom: 2pt;">PKR 80,000</p>
+      <p style="font-size: 9pt; color: #666;">Sindh • 50 tons available</p>
+    </div>
+  </div>
+  
+  <p class="caption">Figure 6- Buyer Screen</p>
+  <p style="text-align: left; margin-top: 15pt;">After successful login, when the person will choose buyer role then the app will display- buyer screen that allow user to experience crops name , price, quantity and location. It also allow to search crops. Buyer will browse and search crops through AgriConnect. Buyer also notify from latest updates.</p>
+</div>
+
+<!-- PAGE 26: MOCKUP 6 FARMER UPLOAD SCREEN -->
+<div class="page center">
+  <h2 class="subsection-heading" style="text-align: left;">Mockup 6: Farmer Upload Screen</h2>
+  <div style="height: 15pt;"></div>
+  
+  <div style="display: inline-block; border: 1px solid #ccc; padding: 12pt; background: #fafafa; border-radius: 8pt; width: 60%; text-align: left;">
+    <div style="background: #075739; color: white; padding: 8pt; border-radius: 6pt; margin-bottom: 10pt; font-weight: bold; text-align: center;">
+      Add New Crop
+    </div>
+    
+    <div style="border: 1px dashed #075739; padding: 10pt; text-align: center; border-radius: 6pt; background: #fff; margin-bottom: 8pt; font-size: 9.5pt; color: #075739;">
+      📷 Upload Crop Images (Cloudinary)
+    </div>
+    
+    <p style="font-size: 10pt; font-weight: bold; margin-bottom: 2pt;">Crop Name</p>
+    <div style="border: 1px solid #ccc; padding: 4pt; background: #fff; border-radius: 4pt; margin-bottom: 6pt; font-size: 9.5pt; color: #888;">e.g., Premium Wheat</div>
+    
+    <div style="display: flex; justify-content: space-between; margin-bottom: 6pt;">
+      <div style="width: 48%;">
+        <p style="font-size: 9.5pt; font-weight: bold; margin-bottom: 2pt;">Price (PKR)</p>
+        <div style="border: 1px solid #ccc; padding: 4pt; background: #fff; border-radius: 4pt; font-size: 9.5pt; color: #888;">50,000</div>
+      </div>
+      <div style="width: 48%;">
+        <p style="font-size: 9.5pt; font-weight: bold; margin-bottom: 2pt;">Quantity (Tons)</p>
+        <div style="border: 1px solid #ccc; padding: 4pt; background: #fff; border-radius: 4pt; font-size: 9.5pt; color: #888;">100</div>
+      </div>
+    </div>
+    
+    <p style="font-size: 10pt; font-weight: bold; margin-bottom: 2pt;">Location (GPS / Map)</p>
+    <div style="border: 1px solid #ccc; padding: 4pt; background: #fff; border-radius: 4pt; margin-bottom: 6pt; font-size: 9.5pt; color: #888;">Punjab, Pakistan</div>
+    
+    <p style="font-size: 10pt; font-weight: bold; margin-bottom: 2pt;">Description</p>
+    <div style="border: 1px solid #ccc; padding: 6pt; background: #fff; border-radius: 4pt; font-size: 9.5pt; color: #888;">Describe crop quality, harvest date, etc.</div>
+  </div>
+  
+  <p class="caption">Figure 7- Farmer Upload Screen</p>
+  <p style="text-align: left; margin-top: 15pt;">This Screen will allow farmer to upload crop image, crop name, price, quantity, location and also short description.</p>
+</div>
+
+<!-- PAGE 27: MOCKUP 7 NOTIFICATION SCREEN -->
+<div class="page center">
+  <h2 class="subsection-heading" style="text-align: left;">Mockup 7: Notification Screen</h2>
+  <div style="height: 15pt;"></div>
+  
+  <div style="display: inline-block; border: 1px solid #ccc; padding: 12pt; background: #fafafa; border-radius: 8pt; width: 60%; text-align: left;">
+    <p style="font-weight: bold; font-size: 13pt; margin-bottom: 8pt;">Notifications</p>
+    
+    <div style="border: 1px solid #ddd; padding: 6pt 8pt; border-radius: 6pt; background: #fff; margin-bottom: 6pt;">
+      <p style="font-weight: bold; font-size: 10pt; margin-bottom: 1pt;">New inquiry on Premium Wheat</p>
+      <p style="font-size: 8.5pt; color: #666;">Ali Raza sent you an inquiry with offered price</p>
+    </div>
+    
+    <div style="border: 1px solid #ddd; padding: 6pt 8pt; border-radius: 6pt; background: #fff; margin-bottom: 6pt;">
+      <p style="font-weight: bold; font-size: 10pt; margin-bottom: 1pt;">Inquiry Accepted</p>
+      <p style="font-size: 8.5pt; color: #666;">Farmer accepted your offer. You can now chat directly.</p>
+    </div>
+    
+    <div style="border: 1px solid #ddd; padding: 6pt 8pt; border-radius: 6pt; background: #fff; margin-bottom: 6pt;">
+      <p style="font-weight: bold; font-size: 10pt; margin-bottom: 1pt;">Price Alert</p>
+      <p style="font-size: 8.5pt; color: #666;">Wheat prices increased by 5% in Sahiwal mandi</p>
+    </div>
+  </div>
+  
+  <p class="caption">Figure 8- Notification Screen</p>
+  <p style="text-align: left; margin-top: 15pt;">This screen will give alert and stay updated from latest updates. This screen is both for farmer and buyer.</p>
+</div>
+
+<!-- PAGE 28: MOCKUP 8 PROFILE SCREEN & CONCLUSION -->
+<div class="page center">
+  <h2 class="subsection-heading" style="text-align: left;">Mockup 8: Profile Screen</h2>
+  <div style="height: 15pt;"></div>
+  
+  <div style="display: inline-block; border: 1px solid #ccc; padding: 12pt; background: #fafafa; border-radius: 8pt; width: 60%; text-align: left;">
+    <div style="text-align: center; margin-bottom: 10pt;">
+      <div style="width: 40pt; height: 40pt; border-radius: 50%; background: #075739; color: white; display: inline-block; line-height: 40pt; font-size: 16pt; font-weight: bold;">A</div>
+      <p style="font-weight: bold; font-size: 12pt; margin-top: 4pt; margin-bottom: 1pt;">Ahmed Khan</p>
+      <p style="font-size: 9pt; color: #075739; font-weight: bold;">Verified Farmer</p>
+    </div>
+    
+    <div style="border-top: 1px solid #eee; padding-top: 6pt; font-size: 9.5pt; line-height: 1.6;">
+      <p style="margin-bottom: 2pt;">📧 ahmed.khan@example.com</p>
+      <p style="margin-bottom: 2pt;">📞 +92 300 1234567</p>
+      <p style="margin-bottom: 2pt;">📍 Punjab, Pakistan</p>
+      <p style="margin-bottom: 2pt;">⚙️ Settings & Language (English/Urdu)</p>
+      <p style="margin-bottom: 2pt;">🎧 Customer Support</p>
+    </div>
+  </div>
+  
+  <p class="caption">Figure 9- Profile Screen</p>
+  <p style="text-align: left; margin-top: 10pt; margin-bottom: 14pt;">This screen is also for both roles to manage their profiles according to their needs.</p>
+  
+  <h1 class="section-heading" style="text-align: left;">17. Conclusion</h1>
+  <p style="text-align: justify;">Agri Connect is a practical and intelligent agricultural solution designed to improve transparency, communication, and efficiency in Pakistan's agricultural sector. By enabling direct interaction between farmers and buyers, the platform reduces dependency on intermediaries and ensures fairer trading opportunities.</p>
+  
+  <p style="text-align: justify;">The integration of structured inquiry and offer workflows, in-app chat, and the AI Fair Price Advisor enhances trading effectiveness. The system enables buyers to submit formal price offers and empowers farmers to make informed decisions based on market price guidance and localized weather forecasts, while voice-assisted navigation and bilingual support improve rural accessibility.</p>
+  
+  <p style="text-align: justify;">With its combination of digital marketplace services and AI-based agricultural support, Agri Connect has the potential to become a scalable and impactful platform for modern farming practices in Pakistan while also providing valuable full-stack and AI development experience for students.</p>
+</div>
+
+<!-- PAGE 29: REFERENCES & PLAGIARISM REPORT -->
+<div class="page">
+  <h1 class="section-heading">18. References</h1>
+  
+  <p style="margin-bottom: 6pt; text-indent: -20pt; padding-left: 20pt;">[1] G. o. Pakistan, "Pakistan Economic Survey 2023-24," Ministry of Finance, Islamabad, 2024.</p>
+  <p style="margin-bottom: 6pt; text-indent: -20pt; padding-left: 20pt;">[2] S. Khan and M. Ali, "Challenges in Agricultural Supply Chain Management in Pakistan," <i>International Journal of Supply Chain Management</i>, vol. 10, no. 2, pp. 45-52, 2021.</p>
+  <p style="margin-bottom: 6pt; text-indent: -20pt; padding-left: 20pt;">[3] Directorate of Agriculture (Economics & Marketing) Punjab, "Agricultural Marketing Information Service (AMIS)," Government of the Punjab, Lahore, 2024. [Online]. Available: http://www.amis.pk.</p>
+  <p style="margin-bottom: 6pt; text-indent: -20pt; padding-left: 20pt;">[4] M. Ahmad and H. Raza, "Digital Agriculture in Pakistan: Opportunities and Challenges," <i>Asian Journal of Agriculture and Rural Development</i>, vol. 12, no. 1, pp. 33-41, 2022.</p>
+  <p style="margin-bottom: 6pt; text-indent: -20pt; padding-left: 20pt;">[5] O. Pakistan, "Online Classifieds Marketplace," 2024. [Online]. Available: https://www.olx.com.pk.</p>
+  <p style="margin-bottom: 6pt; text-indent: -20pt; padding-left: 20pt;">[6] D. Pakistan, "E-commerce Shopping Platform," 2024. [Online]. Available: https://www.daraz.pk.</p>
+  <p style="margin-bottom: 6pt; text-indent: -20pt; padding-left: 20pt;">[7] Crop2Cash, "Digital Financial Services for Farmers," 2024. [Online]. Available: https://www.crop2cash.com.pk.</p>
+  <p style="margin-bottom: 6pt; text-indent: -20pt; padding-left: 20pt;">[8] M. Jones, J. Bradley and N. Sakimura, JSON Web Token (JWT), IETF RFC 7519, 2015.</p>
+  <p style="margin-bottom: 6pt; text-indent: -20pt; padding-left: 20pt;">[9] Cloudinary Inc., "Cloudinary Media Management and Image Optimization Documentation," 2024. [Online]. Available: https://cloudinary.com/documentation.</p>
+  <p style="margin-bottom: 6pt; text-indent: -20pt; padding-left: 20pt;">[10] Google, "Firebase Cloud Messaging Documentation," 2024. [Online]. Available: https://firebase.google.com/docs/cloud-messaging.</p>
+  <p style="margin-bottom: 6pt; text-indent: -20pt; padding-left: 20pt;">[11] K. Beck, "Manifesto for Agile Software Development," 2001. [Online]. Available: https://agilemanifesto.org.</p>
+  <p style="margin-bottom: 6pt; text-indent: -20pt; padding-left: 20pt;">[12] J. W. Creswell, <i>Research Design: Qualitative, Quantitative, and Mixed Methods Approaches</i>, Thousand Oaks: SAGE Publications, 2018.</p>
+  <p style="margin-bottom: 6pt; text-indent: -20pt; padding-left: 20pt;">[13] OpenWeather Ltd., "OpenWeatherMap API Documentation & Agricultural Forecasts," 2024. [Online]. Available: https://openweathermap.org/api.</p>
+  <p style="margin-bottom: 6pt; text-indent: -20pt; padding-left: 20pt;">[14] Flutter Authors, "Flutter Documentation: Cross-Platform Application Development," Google, 2024. [Online]. Available: https://flutter.dev/docs.</p>
+  
+  <div style="height: 25pt;"></div>
+  <h1 class="section-heading">19. Plagiarism Report</h1>
+  <p>Attach the Plagiarism report of your project scope document from library staff of turnitin tool (<a href="http://turnitin.com">http://turnitin.com</a>)</p>
+</div>
+
+</body>
+</html>

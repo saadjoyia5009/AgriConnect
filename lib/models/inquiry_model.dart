@@ -16,6 +16,7 @@ class InquiryModel {
   final String conversationId;
   final String cropUnit;
   final bool canChat;
+  final int? orderId;
 
   InquiryModel({
     this.id = '',
@@ -35,6 +36,7 @@ class InquiryModel {
     this.conversationId = '',
     this.cropUnit = '',
     this.canChat = false,
+    this.orderId,
   });
 
   factory InquiryModel.fromJson(Map<String, dynamic> json) {
@@ -85,6 +87,7 @@ class InquiryModel {
       canChat:
           json['can_chat'] == true ||
           (json['status'] ?? '').toString().toLowerCase() == 'accepted',
+      orderId: _parseNullableInt(json['order_id'] ?? json['orderId']),
     );
   }
 
@@ -107,6 +110,7 @@ class InquiryModel {
       'conversation_id': conversationId,
       'crop_unit': cropUnit,
       'can_chat': canChat,
+      'order_id': orderId,
     };
   }
 
@@ -128,6 +132,7 @@ class InquiryModel {
     String? conversationId,
     String? cropUnit,
     bool? canChat,
+    int? orderId,
   }) {
     return InquiryModel(
       id: id ?? this.id,
@@ -147,6 +152,7 @@ class InquiryModel {
       conversationId: conversationId ?? this.conversationId,
       cropUnit: cropUnit ?? this.cropUnit,
       canChat: canChat ?? this.canChat,
+      orderId: orderId ?? this.orderId,
     );
   }
 
@@ -166,5 +172,10 @@ class InquiryModel {
   static String _extractId(dynamic value) {
     if (value is Map) return value['id']?.toString() ?? '';
     return value?.toString() ?? '';
+  }
+
+  static int? _parseNullableInt(dynamic value) {
+    if (value is int) return value;
+    return int.tryParse(value?.toString() ?? '');
   }
 }

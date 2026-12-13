@@ -14,6 +14,7 @@ class ProfileActionCard extends StatelessWidget {
   final VoidCallback onAboutApp;
   final String language;
   final bool isDarkMode;
+  final bool showChangePassword;
 
   const ProfileActionCard({
     super.key,
@@ -26,6 +27,7 @@ class ProfileActionCard extends StatelessWidget {
     required this.onAboutApp,
     required this.language,
     required this.isDarkMode,
+    this.showChangePassword = true,
   });
 
   static const Color darkGreen = Color(0xff075739);
@@ -34,32 +36,18 @@ class ProfileActionCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final lang = context.watch<LanguageProvider>();
 
-    final bool isDark =
-        Theme.of(context).brightness == Brightness.dark;
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(
-        22,
-        22,
-        22,
-        18,
-      ),
+      padding: const EdgeInsets.fromLTRB(22, 22, 22, 18),
       decoration: BoxDecoration(
-        color: isDark
-            ? const Color(0xff171d19)
-            : Colors.white,
+        color: isDark ? const Color(0xff171d19) : Colors.white,
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(
-          color: isDark
-              ? Colors.white12
-              : Colors.transparent,
-        ),
+        border: Border.all(color: isDark ? Colors.white12 : Colors.transparent),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(
-              alpha: isDark ? 0.18 : 0.06,
-            ),
+            color: Colors.black.withValues(alpha: isDark ? 0.18 : 0.06),
             blurRadius: 22,
             offset: const Offset(0, 10),
           ),
@@ -70,13 +58,9 @@ class ProfileActionCard extends StatelessWidget {
           // =====================================================
           // HEADER
           // =====================================================
-
           Row(
             children: [
-              _iconBox(
-                Icons.settings,
-                isDark,
-              ),
+              _iconBox(Icons.settings, isDark),
 
               const SizedBox(width: 14),
 
@@ -84,9 +68,7 @@ class ProfileActionCard extends StatelessWidget {
                 child: Text(
                   lang.t("accountSettings"),
                   style: TextStyle(
-                    color: isDark
-                        ? Colors.white
-                        : darkGreen,
+                    color: isDark ? Colors.white : darkGreen,
                     fontSize: 22,
                     fontWeight: FontWeight.w900,
                   ),
@@ -100,7 +82,6 @@ class ProfileActionCard extends StatelessWidget {
           // =====================================================
           // EDIT PROFILE
           // =====================================================
-
           ProfileActionTile(
             icon: Icons.person,
             title: lang.t("editProfile"),
@@ -112,7 +93,6 @@ class ProfileActionCard extends StatelessWidget {
           // =====================================================
           // LANGUAGE
           // =====================================================
-
           ProfileActionTile(
             icon: Icons.language,
             title: lang.t("language"),
@@ -125,7 +105,6 @@ class ProfileActionCard extends StatelessWidget {
           // =====================================================
           // NOTIFICATIONS
           // =====================================================
-
           ProfileActionTile(
             icon: Icons.notifications,
             title: lang.t("notifications"),
@@ -137,25 +116,22 @@ class ProfileActionCard extends StatelessWidget {
           // =====================================================
           // CHANGE PASSWORD
           // =====================================================
-
-          ProfileActionTile(
-            icon: Icons.lock,
-            title: lang.t("changePassword"),
-            onTap: onChangePassword,
-          ),
-
-          _divider(isDark),
+          if (showChangePassword) ...[
+            ProfileActionTile(
+              icon: Icons.lock,
+              title: lang.t("changePassword"),
+              onTap: onChangePassword,
+            ),
+            _divider(isDark),
+          ],
 
           // =====================================================
           // APPEARANCE
           // =====================================================
-
           ProfileActionTile(
             icon: Icons.dark_mode,
             title: lang.t("appearance"),
-            trailingText: isDarkMode
-                ? lang.t("darkMode")
-                : lang.t("lightMode"),
+            trailingText: isDarkMode ? lang.t("darkMode") : lang.t("lightMode"),
             onTap: onAppearance,
           ),
 
@@ -164,7 +140,6 @@ class ProfileActionCard extends StatelessWidget {
           // =====================================================
           // HELP & SUPPORT
           // =====================================================
-
           ProfileActionTile(
             icon: Icons.headset_mic,
             title: lang.t("helpSupport"),
@@ -176,7 +151,6 @@ class ProfileActionCard extends StatelessWidget {
           // =====================================================
           // ABOUT AGRICONNECT
           // =====================================================
-
           ProfileActionTile(
             icon: Icons.info,
             title: lang.t("aboutAgriConnect"),
@@ -191,24 +165,17 @@ class ProfileActionCard extends StatelessWidget {
   // HEADER ICON
   // ===========================================================
 
-  Widget _iconBox(
-      IconData icon,
-      bool isDark,
-      ) {
+  Widget _iconBox(IconData icon, bool isDark) {
     return Container(
       height: 46,
       width: 46,
       decoration: BoxDecoration(
-        color: isDark
-            ? const Color(0xff20372b)
-            : const Color(0xffe8f5ee),
+        color: isDark ? const Color(0xff20372b) : const Color(0xffe8f5ee),
         borderRadius: BorderRadius.circular(14),
       ),
       child: Icon(
         icon,
-        color: isDark
-            ? const Color(0xff65c98e)
-            : darkGreen,
+        color: isDark ? const Color(0xff65c98e) : darkGreen,
         size: 24,
       ),
     );
@@ -218,15 +185,11 @@ class ProfileActionCard extends StatelessWidget {
   // DIVIDER
   // ===========================================================
 
-  Widget _divider(
-      bool isDark,
-      ) {
+  Widget _divider(bool isDark) {
     return Divider(
       height: 1,
       thickness: 1,
-      color: isDark
-          ? Colors.white12
-          : Colors.grey.shade300,
+      color: isDark ? Colors.white12 : Colors.grey.shade300,
     );
   }
 }

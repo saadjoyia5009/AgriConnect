@@ -405,6 +405,7 @@ class BuyerInquiryDetailScreen extends StatelessWidget {
   Widget _bottomButton(BuildContext context) {
     final isDark = _isDark(context);
     final canOpenChat = inquiry.chatAvailable;
+    final canViewOrder = inquiry.isAccepted;
 
     return Container(
       padding: const EdgeInsets.fromLTRB(18, 12, 18, 18),
@@ -421,6 +422,14 @@ class BuyerInquiryDetailScreen extends StatelessWidget {
         width: double.infinity,
         child: ElevatedButton.icon(
           onPressed: () {
+            if (canViewOrder) {
+              Navigator.pushNamed(
+                context,
+                inquiry.orderId == null ? '/orders' : '/order-detail',
+                arguments: inquiry.orderId?.toString(),
+              );
+              return;
+            }
             if (canOpenChat) {
               Navigator.push(
                 context,
@@ -446,20 +455,26 @@ class BuyerInquiryDetailScreen extends StatelessWidget {
             Navigator.pop(context);
           },
           icon: Icon(
-            canOpenChat ? Icons.chat_bubble_outline : Icons.arrow_back,
+            canViewOrder
+                ? Icons.receipt_long_outlined
+                : (canOpenChat ? Icons.chat_bubble_outline : Icons.arrow_back),
           ),
           style: ElevatedButton.styleFrom(
-            backgroundColor: canOpenChat
+            backgroundColor: (canOpenChat || canViewOrder)
                 ? darkGreen
                 : (isDark ? const Color(0xff1E1E1E) : Colors.white),
-            foregroundColor: canOpenChat ? Colors.white : _accent(context),
+            foregroundColor: (canOpenChat || canViewOrder)
+                ? Colors.white
+                : _accent(context),
             side: BorderSide(color: _accent(context)),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(14),
             ),
           ),
           label: Text(
-            canOpenChat
+            canViewOrder
+                ? context.watch<LanguageProvider>().t("viewOrder")
+                : canOpenChat
                 ? context.watch<LanguageProvider>().t("messageFarmer")
                 : context.watch<LanguageProvider>().t("backToInquiries"),
             style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16),

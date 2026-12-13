@@ -20,6 +20,7 @@ class BuyerInquiryModel {
 
   final String? conversationId;
   final bool canChat;
+  final int? orderId;
 
   const BuyerInquiryModel({
     required this.id,
@@ -38,6 +39,7 @@ class BuyerInquiryModel {
     required this.message,
     required this.conversationId,
     required this.canChat,
+    required this.orderId,
   });
 
   factory BuyerInquiryModel.fromJson(Map<String, dynamic> json) {
@@ -81,6 +83,8 @@ class BuyerInquiryModel {
       conversationId: _extractId(rawConversationId),
 
       canChat: json["can_chat"] == true,
+
+      orderId: _parseNullableInt(json["order_id"] ?? json["orderId"]),
     );
   }
 
@@ -137,6 +141,7 @@ class BuyerInquiryModel {
     String? message,
     String? conversationId,
     bool? canChat,
+    int? orderId,
   }) {
     return BuyerInquiryModel(
       id: id ?? this.id,
@@ -155,6 +160,7 @@ class BuyerInquiryModel {
       message: message ?? this.message,
       conversationId: conversationId ?? this.conversationId,
       canChat: canChat ?? this.canChat,
+      orderId: orderId ?? this.orderId,
     );
   }
 
@@ -176,6 +182,7 @@ class BuyerInquiryModel {
       "message": message,
       "conversation_id": conversationId,
       "can_chat": canChat,
+      "order_id": orderId,
     };
   }
 
@@ -183,5 +190,10 @@ class BuyerInquiryModel {
     if (value == null) return null;
     if (value is Map) return value["id"]?.toString();
     return value.toString();
+  }
+
+  static int? _parseNullableInt(dynamic value) {
+    if (value is int) return value;
+    return int.tryParse(value?.toString() ?? '');
   }
 }

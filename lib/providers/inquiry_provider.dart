@@ -86,8 +86,8 @@ class InquiryProvider extends ChangeNotifier {
     }
   }
 
-  Future<void> acceptInquiry(String id) async {
-    if (_isActionLoading) return;
+  Future<int?> acceptInquiry(String id) async {
+    if (_isActionLoading) return null;
 
     try {
       _isActionLoading = true;
@@ -96,24 +96,33 @@ class InquiryProvider extends ChangeNotifier {
 
       final response = await InquiryService.acceptInquiry(id);
       final responseData = response["data"];
+      final orderId =
+          _parseNullableInt(response['order_id']) ??
+          (responseData is Map
+              ? _parseNullableInt(responseData['order_id'])
+              : null);
 
       final index = _inquiries.indexWhere((item) => item.id == id);
 
-      if (index == -1) return;
-
       if (responseData is Map) {
-        _inquiries[index] = InquiryModel.fromJson(
-          Map<String, dynamic>.from(responseData),
-        );
-      } else {
+        if (index != -1) {
+          _inquiries[index] = InquiryModel.fromJson(
+            Map<String, dynamic>.from(responseData),
+          );
+        }
+      } else if (index != -1) {
         _inquiries[index] = _inquiries[index].copyWith(status: "Accepted");
       }
+
+      return orderId;
     } catch (error) {
       _errorMessage = "Unable to accept inquiry: ${_cleanError(error)}";
     } finally {
       _isActionLoading = false;
       notifyListeners();
     }
+
+    return null;
   }
 
   Future<void> rejectInquiry(String id) async {
@@ -155,5 +164,10 @@ class InquiryProvider extends ChangeNotifier {
 
   String _cleanError(Object error) {
     return error.toString().replaceFirst("Exception: ", "").trim();
+  }
+
+  int? _parseNullableInt(dynamic value) {
+    if (value is int) return value;
+    return int.tryParse(value?.toString() ?? '');
   }
 }

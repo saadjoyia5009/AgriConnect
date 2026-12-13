@@ -8,6 +8,9 @@ class AuthResponse {
   final String? email;
   final String? role;
   final int? userId;
+  final String? phone;
+  final String? address;
+  final bool needsRole;
 
   AuthResponse({
     required this.success,
@@ -16,6 +19,9 @@ class AuthResponse {
     this.email,
     this.role,
     this.userId,
+    this.phone,
+    this.address,
+    this.needsRole = false,
   });
 }
 
@@ -31,7 +37,6 @@ class AuthService {
         "email": cleanEmail,
         "password": password,
       });
-      
 
       final dynamic tokensData = response["tokens"];
 
@@ -51,9 +56,7 @@ class AuthService {
           ? Map<String, dynamic>.from(rawUserData)
           : <String, dynamic>{};
 
-      final int? parsedUserId = int.tryParse(
-        userData["id"]?.toString() ?? "",
-      );
+      final int? parsedUserId = int.tryParse(userData["id"]?.toString() ?? "");
 
       return AuthResponse(
         success: true,
@@ -64,10 +67,55 @@ class AuthService {
         userId: parsedUserId,
       );
     } catch (e) {
+      return AuthResponse(success: false, message: _cleanErrorMessage(e));
+    }
+  }
+
+  Future<AuthResponse> googleLogin({
+    required String idToken,
+    String? role,
+  }) async {
+    try {
+      final body = <String, dynamic>{"id_token": idToken};
+      if (role != null && role.trim().isNotEmpty) {
+        body["role"] = role.trim().toLowerCase();
+      }
+
+      final response = await ApiService.post("/google-login/", body);
+
+      if (response["needs_role"] == true) {
+        return AuthResponse(success: false, needsRole: true, message: "");
+      }
+
+      final dynamic tokensData = response["tokens"];
+      if (tokensData is Map &&
+          tokensData["access"] != null &&
+          tokensData["refresh"] != null) {
+        await TokenStorage.saveTokens(
+          tokensData["access"].toString(),
+          tokensData["refresh"].toString(),
+        );
+      } else {
+        throw Exception("Login tokens were not received from server.");
+      }
+
+      final dynamic rawUserData = response["user"];
+      final Map<String, dynamic> userData = rawUserData is Map
+          ? Map<String, dynamic>.from(rawUserData)
+          : <String, dynamic>{};
+
       return AuthResponse(
-        success: false,
-        message: _cleanErrorMessage(e),
+        success: true,
+        message: response["message"]?.toString() ?? "Login successful",
+        username: userData["username"]?.toString(),
+        email: userData["email"]?.toString(),
+        role: userData["role"]?.toString(),
+        userId: int.tryParse(userData["id"]?.toString() ?? ""),
+        phone: userData["phone"]?.toString(),
+        address: userData["address"]?.toString(),
       );
+    } catch (e) {
+      return AuthResponse(success: false, message: _cleanErrorMessage(e));
     }
   }
 
@@ -111,20 +159,15 @@ class AuthService {
       return AuthResponse(
         success: true,
         message:
-        response["message"]?.toString() ??
+            response["message"]?.toString() ??
             "Account created successfully. Please login.",
         username: data["username"]?.toString() ?? cleanUsername,
         email: data["email"]?.toString() ?? cleanEmail,
         role: data["role"]?.toString() ?? cleanRole,
-        userId: int.tryParse(
-          data["id"]?.toString() ?? "",
-        ),
+        userId: int.tryParse(data["id"]?.toString() ?? ""),
       );
     } catch (e) {
-      return AuthResponse(
-        success: false,
-        message: _cleanErrorMessage(e),
-      );
+      return AuthResponse(success: false, message: _cleanErrorMessage(e));
     }
   }
 
@@ -144,21 +187,15 @@ class AuthService {
       return AuthResponse(
         success: true,
         message:
-        response["message"]?.toString() ??
-            "Email verified successfully",
+            response["message"]?.toString() ?? "Email verified successfully",
         email: cleanEmail,
       );
     } catch (e) {
-      return AuthResponse(
-        success: false,
-        message: _cleanErrorMessage(e),
-      );
+      return AuthResponse(success: false, message: _cleanErrorMessage(e));
     }
   }
 
-  Future<AuthResponse> forgotPassword({
-    required String email,
-  }) async {
+  Future<AuthResponse> forgotPassword({required String email}) async {
     try {
       final cleanEmail = email.trim().toLowerCase();
 
@@ -170,15 +207,11 @@ class AuthService {
         success: true,
         message: response["otp"] != null
             ? "OTP: ${response["otp"]}"
-            : response["message"]?.toString() ??
-            "OTP sent successfully",
+            : response["message"]?.toString() ?? "OTP sent successfully",
         email: cleanEmail,
       );
     } catch (e) {
-      return AuthResponse(
-        success: false,
-        message: _cleanErrorMessage(e),
-      );
+      return AuthResponse(success: false, message: _cleanErrorMessage(e));
     }
   }
 
@@ -197,16 +230,11 @@ class AuthService {
 
       return AuthResponse(
         success: true,
-        message:
-        response["message"]?.toString() ??
-            "OTP verified successfully",
+        message: response["message"]?.toString() ?? "OTP verified successfully",
         email: cleanEmail,
       );
     } catch (e) {
-      return AuthResponse(
-        success: false,
-        message: _cleanErrorMessage(e),
-      );
+      return AuthResponse(success: false, message: _cleanErrorMessage(e));
     }
   }
 
@@ -230,15 +258,11 @@ class AuthService {
       return AuthResponse(
         success: true,
         message:
-        response["message"]?.toString() ??
-            "Password reset successfully",
+            response["message"]?.toString() ?? "Password reset successfully",
         email: cleanEmail,
       );
     } catch (e) {
-      return AuthResponse(
-        success: false,
-        message: _cleanErrorMessage(e),
-      );
+      return AuthResponse(success: false, message: _cleanErrorMessage(e));
     }
   }
 
@@ -247,9 +271,6 @@ class AuthService {
   }
 
   String _cleanErrorMessage(Object error) {
-    return error
-        .toString()
-        .replaceFirst("Exception:", "")
-        .trim();
+    return error.toString().replaceFirst("Exception:", "").trim();
   }
 }

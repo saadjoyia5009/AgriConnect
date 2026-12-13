@@ -10,31 +10,108 @@ class WeatherSuggestionCard extends StatelessWidget {
     required this.isDark,
   });
 
+  static const Color green =
+      Color(0xff075739);
+
+  static const Color lightGreen =
+      Color(0xff9ff2c1);
+
   @override
   Widget build(BuildContext context) {
+    final accent =
+        isDark ? lightGreen : green;
+
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(18),
+
+      padding:
+          const EdgeInsets.all(17),
+
       decoration: BoxDecoration(
-        color: isDark ? Colors.red.withOpacity(0.15) : const Color(0xffffd8d5),
-        borderRadius: BorderRadius.circular(14),
-      ),
-      child: Row(
-        children: [
-          Icon(
-            Icons.warning_amber_rounded,
-            color: isDark ? Colors.red.shade200 : const Color(0xffd65345),
+        color: isDark
+            ? const Color(0xff132A20)
+            : const Color(0xffEAF7EF),
+
+        borderRadius:
+            BorderRadius.circular(22),
+
+        border: Border.all(
+          color: isDark
+              ? Colors.white10
+              : const Color(0xffD2EBDD),
+        ),
+
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(
+              alpha:
+                  isDark ? 0.12 : 0.025,
+            ),
+            blurRadius: 15,
+            offset:
+                const Offset(0, 6),
           ),
-          const SizedBox(width: 12),
+        ],
+      ),
+
+      child: Row(
+        crossAxisAlignment:
+            CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 46,
+            height: 46,
+
+            decoration: BoxDecoration(
+              color: isDark
+                  ? green.withValues(
+                      alpha: 0.28,
+                    )
+                  : Colors.white,
+              shape: BoxShape.circle,
+            ),
+
+            child: Icon(
+              Icons.agriculture_rounded,
+              color: accent,
+              size: 23,
+            ),
+          ),
+
+          const SizedBox(width: 13),
+
           Expanded(
-            child: Text(
-              suggestion,
-              style: TextStyle(
-                color: isDark ? Colors.red.shade100 : const Color(0xffb33b31),
-                fontSize: 14,
-                fontWeight: FontWeight.w700,
-                height: 1.45,
-              ),
+            child: Column(
+              crossAxisAlignment:
+                  CrossAxisAlignment.start,
+              children: [
+                Text(
+                  "Farming Insight",
+                  style: TextStyle(
+                    color: accent,
+                    fontSize: 13,
+                    fontWeight:
+                        FontWeight.w900,
+                  ),
+                ),
+
+                const SizedBox(height: 5),
+
+                Text(
+                  suggestion,
+                  style: TextStyle(
+                    color: isDark
+                        ? Colors.white70
+                        : const Color(
+                            0xff4B5C52,
+                          ),
+                    fontSize: 13,
+                    fontWeight:
+                        FontWeight.w600,
+                    height: 1.45,
+                  ),
+                ),
+              ],
             ),
           ),
         ],

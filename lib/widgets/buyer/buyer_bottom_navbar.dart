@@ -14,41 +14,26 @@ class BuyerBottomNavBar extends StatelessWidget {
     required this.onTap,
   });
 
-  static const Color darkGreen =
-  Color(0xff075739);
+  static const Color darkGreen = Color(0xff075739);
 
-  static const Color lightGreen =
-  Color(0xff9ff2c1);
+  static const Color lightGreen = Color(0xff9ff2c1);
 
   @override
   Widget build(BuildContext context) {
-    final isDark =
-        Theme.of(context).brightness ==
-            Brightness.dark;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    final lang =
-    context.watch<LanguageProvider>();
+    final lang = context.watch<LanguageProvider>();
 
     return ConvexAppBar(
       initialActiveIndex: currentIndex,
 
-      backgroundColor:
-      isDark
-          ? const Color(0xff1E1E1E)
-          : Colors.white,
+      backgroundColor: isDark ? const Color(0xff1E1E1E) : Colors.white,
 
-      color:
-      isDark
-          ? Colors.white60
-          : Colors.grey,
+      color: isDark ? Colors.white60 : Colors.grey,
 
-      activeColor:
-      isDark
-          ? lightGreen
-          : darkGreen,
+      activeColor: isDark ? lightGreen : darkGreen,
 
-      style:
-      TabStyle.fixedCircle,
+      style: TabStyle.fixedCircle,
 
       height: 62,
 
@@ -56,72 +41,50 @@ class BuyerBottomNavBar extends StatelessWidget {
 
       top: -22,
 
-      elevation:
-      isDark ? 0 : 8,
+      elevation: isDark ? 0 : 8,
 
-      onTap: onTap,
+      onTap: (index) {
+        if (index == 3) {
+          Navigator.pushReplacementNamed(context, '/orders');
+          return;
+        }
+        onTap(index);
+      },
 
       items: [
         // ========================================================
         // HOME
         // ========================================================
-
-        TabItem(
-          icon:
-          Icons.home_rounded,
-          title:
-          lang.t("home"),
-        ),
+        TabItem(icon: Icons.home_rounded, title: lang.t("home")),
 
         // ========================================================
         // BROWSE
         // ========================================================
-
         TabItem(
-          icon:
-          Icons.grid_view_rounded,
-          title:
-          lang.isUrdu
-              ? "براؤز"
-              : "Browse",
+          icon: Icons.grid_view_rounded,
+          title: lang.isUrdu ? "براؤز" : "Browse",
         ),
 
         // ========================================================
         // CENTER INQUIRY
         // ========================================================
-
         TabItem(
-          icon:
-          Icons.chat_bubble_rounded,
-          title:
-          lang.isUrdu
-              ? "استفسار"
-              : "Inquiry",
+          icon: Icons.chat_bubble_rounded,
+          title: lang.isUrdu ? "استفسار" : "Inquiry",
         ),
 
         // ========================================================
         // ORDERS
         // ========================================================
-
         TabItem(
-          icon:
-          Icons.receipt_long_rounded,
-          title:
-          lang.isUrdu
-              ? "آرڈرز"
-              : "Orders",
+          icon: Icons.receipt_long_rounded,
+          title: lang.isUrdu ? "آرڈرز" : "Orders",
         ),
 
         // ========================================================
         // PROFILE
         // ========================================================
-
-        TabItem(
-          icon:
-          Icons.person_rounded,
-          title:
-          lang.t("profile"),
-        ),
+        TabItem(icon: Icons.person_rounded, title: lang.t("profile")),
       ],
     );
   }

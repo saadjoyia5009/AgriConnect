@@ -25,6 +25,7 @@ import 'providers/price_prediction_provider.dart';
 import 'providers/profile_provider.dart';
 import 'providers/theme_provider.dart';
 import 'providers/weather_provider.dart';
+import 'providers/order_provider.dart';
 import 'screens/admin/admin_support_screen.dart';
 
 import 'screens/admin/admin_analytics_screen.dart';
@@ -43,6 +44,9 @@ import 'screens/buyer/buyer_favorites_screen.dart';
 import 'screens/buyer/buyer_inquiries_screen.dart';
 import 'screens/buyer/buyer_language_scope.dart';
 import 'screens/buyer/buyer_profile_screen.dart';
+import 'screens/orders/orders_screen.dart';
+import 'screens/orders/order_detail_screen.dart';
+import 'l10n/app_localizations.dart';
 
 import 'screens/farmer/add_crop_screen.dart';
 import 'screens/farmer/disease_detection_screen.dart';
@@ -71,25 +75,13 @@ import 'screens/splash/splash_screen.dart';
 class AgriConnectApp extends StatelessWidget {
   const AgriConnectApp({super.key});
 
-  Route<dynamic> _animatedRoute(
-      Widget page,
-      RouteSettings settings,
-      ) {
+  Route<dynamic> _animatedRoute(Widget page, RouteSettings settings) {
     return PageRouteBuilder(
       settings: settings,
-      transitionDuration: const Duration(
-        milliseconds: 420,
-      ),
-      reverseTransitionDuration: const Duration(
-        milliseconds: 280,
-      ),
+      transitionDuration: const Duration(milliseconds: 420),
+      reverseTransitionDuration: const Duration(milliseconds: 280),
       pageBuilder: (_, __, ___) => page,
-      transitionsBuilder: (
-          _,
-          animation,
-          secondaryAnimation,
-          child,
-          ) {
+      transitionsBuilder: (_, animation, secondaryAnimation, child) {
         return FadeThroughTransition(
           animation: animation,
           secondaryAnimation: secondaryAnimation,
@@ -99,15 +91,34 @@ class AgriConnectApp extends StatelessWidget {
     );
   }
 
-  Route<dynamic> _generateRoute(
-      RouteSettings settings,
-      ) {
+  Route<dynamic> _generateRoute(RouteSettings settings) {
     // [TRACE-12] _generateRoute receives settings.name
-    debugPrint('[NAV-TRACE-12] _generateRoute called with settings.name="${settings.name}"');
+    debugPrint(
+      '[NAV-TRACE-12] _generateRoute called with settings.name="${settings.name}"',
+    );
 
     Widget buyerPage(Widget child) {
-      return BuyerLanguageScope(
-        child: child,
+      return BuyerLanguageScope(child: child);
+    }
+
+    Widget ordersPage(Widget child) {
+      return Builder(
+        builder: (context) {
+          final role = context.select<AuthProvider, String>(
+            (provider) => provider.role.trim().toLowerCase(),
+          );
+          return role == 'buyer' ? buyerPage(child) : child;
+        },
+      );
+    }
+
+    if (settings.name == '/order-detail') {
+      final orderId = settings.arguments as String?;
+      return _animatedRoute(
+        orderId == null
+            ? ordersPage(const OrdersScreen())
+            : ordersPage(OrderDetailScreen(orderId: orderId)),
+        settings,
       );
     }
 
@@ -122,196 +133,105 @@ class AgriConnectApp extends StatelessWidget {
       '/login': const LoginScreen(),
       '/forgotPassword': const ForgotPasswordScreen(),
 
-      '/farmerDashboard':
-      const FarmerDashboardScreen(),
+      '/farmerDashboard': const FarmerDashboardScreen(),
       '/myCrops': const MyCropsScreen(),
       '/addCrop': const AddCropScreen(),
-      '/farmerInquiries':
-      const FarmerInquiriesScreen(),
+      '/farmerInquiries': const FarmerInquiriesScreen(),
       '/editCrop': const EditCropScreen(),
       '/profile': const FarmerProfileScreen(),
       '/editProfile': const EditProfileScreen(),
       '/weather': const WeatherForecastScreen(),
-      '/price-prediction':
-      const PricePredictionScreen(),
-      '/disease-detection':
-      const DiseaseDetectionScreen(),
+      '/price-prediction': const PricePredictionScreen(),
+      '/disease-detection': const DiseaseDetectionScreen(),
       '/farmerChats': const FarmerChatsScreen(),
-      '/notifications':
-      const FarmerNotificationScreen(),
+      '/notifications': const FarmerNotificationScreen(),
       '/customerSupport': const CustomerSupportScreen(),
 
-      '/buyerDashboard': buyerPage(
-        const BuyerDashboardScreen(),
-      ),
+      '/buyerDashboard': buyerPage(const BuyerDashboardScreen()),
 
-      '/buyerFavorites': buyerPage(
-        const BuyerFavoritesScreen(),
-      ),
-      '/buyer-inquiries': buyerPage(
-        const BuyerInquiriesScreen(),
-      ),
-      '/buyerBrowse': buyerPage(
-        const BuyerBrowseScreen(),
-      ),
-      '/buyerProfile': buyerPage(
-        const BuyerProfileScreen(),
-      ),
-      '/buyerChats': buyerPage(
-        const BuyerChatsScreen(),
-      ),
+      '/buyerFavorites': buyerPage(const BuyerFavoritesScreen()),
+      '/buyer-inquiries': buyerPage(const BuyerInquiriesScreen()),
+      '/buyerBrowse': buyerPage(const BuyerBrowseScreen()),
+      '/buyerProfile': buyerPage(const BuyerProfileScreen()),
+      '/buyerChats': buyerPage(const BuyerChatsScreen()),
+      '/orders': ordersPage(const OrdersScreen()),
 
-      '/adminDashboard': const _AdminRouteGuard(
-        child: AdminMainScreen(),
-      ),
-      '/adminUsers': const _AdminRouteGuard(
-        child: AdminUsersScreen(),
-      ),
-      '/adminCrops': const _AdminRouteGuard(
-        child: AdminCropsScreen(),
-      ),
-      '/adminAnalytics':
-      const _AdminRouteGuard(
-        child: AdminAnalyticsScreen(),
-      ),
-      '/adminReports': const _AdminRouteGuard(
-        child: AdminReportsScreen(),
-      ),
-      '/adminProfile': const _AdminRouteGuard(
-        child: AdminProfileScreen(),
-      ),
-      '/adminSupport': const _AdminRouteGuard(
-        child: AdminSupportScreen(),
-      ),
+      '/adminDashboard': const _AdminRouteGuard(child: AdminMainScreen()),
+      '/adminUsers': const _AdminRouteGuard(child: AdminUsersScreen()),
+      '/adminCrops': const _AdminRouteGuard(child: AdminCropsScreen()),
+      '/adminAnalytics': const _AdminRouteGuard(child: AdminAnalyticsScreen()),
+      '/adminReports': const _AdminRouteGuard(child: AdminReportsScreen()),
+      '/adminProfile': const _AdminRouteGuard(child: AdminProfileScreen()),
+      '/adminSupport': const _AdminRouteGuard(child: AdminSupportScreen()),
     };
 
     final matched = routes[settings.name];
-    debugPrint('[NAV-TRACE-12b] route lookup for "${settings.name}": ${matched != null ? "FOUND (${matched.runtimeType})" : "NOT FOUND — falling back to SplashScreen"}');
-
-    return _animatedRoute(
-      matched ?? const SplashScreen(),
-      settings,
+    debugPrint(
+      '[NAV-TRACE-12b] route lookup for "${settings.name}": ${matched != null ? "FOUND (${matched.runtimeType})" : "NOT FOUND — falling back to SplashScreen"}',
     );
+
+    return _animatedRoute(matched ?? const SplashScreen(), settings);
   }
 
   @override
   Widget build(BuildContext context) {
     return MultiProvider(
       providers: [
-        ChangeNotifierProvider(
-          create: (_) => BuyerChatProvider(),
-        ),
+        ChangeNotifierProvider(create: (_) => BuyerChatProvider()),
 
-        ChangeNotifierProvider(
-          create: (_) => VoiceAssistantProvider(),
-        ),
+        ChangeNotifierProvider(create: (_) => VoiceAssistantProvider()),
 
-        ChangeNotifierProvider(
-          create: (_) => AuthProvider(),
-        ),
+        ChangeNotifierProvider(create: (_) => AuthProvider()),
 
         // Farmer profile backend integration
-        ChangeNotifierProvider(
-          create: (_) => ProfileProvider(),
-        ),
-        ChangeNotifierProvider(
-          create: (_) => AdminProfileProvider(),
-        ),
-        ChangeNotifierProvider(
-          create: (_) => CropProvider(),
-        ),
-        ChangeNotifierProvider(
-          create: (_) => InquiryProvider(),
-        ),
-        ChangeNotifierProvider(
-          create: (_) => WeatherProvider(),
-        ),
-        ChangeNotifierProvider(
-          create: (_) => PricePredictionProvider(),
-        ),
-        ChangeNotifierProvider(
-          create: (_) => DiseaseDetectionProvider(),
-        ),
-        ChangeNotifierProvider(
-          create: (_) => BuyerFavoriteProvider(),
-        ),
-        ChangeNotifierProvider(
-          create: (_) => BuyerInquiryProvider(),
-        ),
-        ChangeNotifierProvider(
-          create: (_) => ChatProvider(),
-        ),
-        ChangeNotifierProvider(
-          create: (_) => NotificationProvider(),
-        ),
-        ChangeNotifierProvider(
-          create: (_) => AdminDashboardProvider(),
-        ),
-        ChangeNotifierProvider(
-          create: (_) => AdminUsersProvider(),
-        ),
-        ChangeNotifierProvider(
-          create: (_) => AdminCropsProvider(),
-        ),
-        ChangeNotifierProvider(
-          create: (_) => AdminAnalyticsProvider(),
-        ),
-        ChangeNotifierProvider(
-          create: (_) => AdminReportsProvider(),
-        ),
-        ChangeNotifierProvider(
-          create: (_) => ThemeProvider(),
-        ),
-        ChangeNotifierProvider(
-          create: (_) => BuyerLanguageProvider(
-            initialLocale: const Locale('en'),
-          )..loadLanguage(),
-        ),
+        ChangeNotifierProvider(create: (_) => ProfileProvider()),
+        ChangeNotifierProvider(create: (_) => AdminProfileProvider()),
+        ChangeNotifierProvider(create: (_) => CropProvider()),
+        ChangeNotifierProvider(create: (_) => InquiryProvider()),
+        ChangeNotifierProvider(create: (_) => OrderProvider()),
+        ChangeNotifierProvider(create: (_) => WeatherProvider()),
+        ChangeNotifierProvider(create: (_) => PricePredictionProvider()),
+        ChangeNotifierProvider(create: (_) => DiseaseDetectionProvider()),
+        ChangeNotifierProvider(create: (_) => BuyerFavoriteProvider()),
+        ChangeNotifierProvider(create: (_) => BuyerInquiryProvider()),
+        ChangeNotifierProvider(create: (_) => ChatProvider()),
+        ChangeNotifierProvider(create: (_) => NotificationProvider()),
+        ChangeNotifierProvider(create: (_) => AdminDashboardProvider()),
+        ChangeNotifierProvider(create: (_) => AdminUsersProvider()),
+        ChangeNotifierProvider(create: (_) => AdminCropsProvider()),
+        ChangeNotifierProvider(create: (_) => AdminAnalyticsProvider()),
+        ChangeNotifierProvider(create: (_) => AdminReportsProvider()),
+        ChangeNotifierProvider(create: (_) => ThemeProvider()),
         ChangeNotifierProvider(
           create: (_) =>
-          LanguageProvider()..loadLanguage(),
+              BuyerLanguageProvider(initialLocale: const Locale('en'))
+                ..loadLanguage(),
         ),
         ChangeNotifierProvider(
-          create: (_) => SupportProvider(),
+          create: (_) => LanguageProvider()..loadLanguage(),
         ),
+        ChangeNotifierProvider(create: (_) => SupportProvider()),
       ],
-      child: Consumer2<
-          ThemeProvider,
-          LanguageProvider
-      >(
-        builder: (
-            context,
-            themeProvider,
-            languageProvider,
-            child,
-            ) {
+      child: Consumer2<ThemeProvider, LanguageProvider>(
+        builder: (context, themeProvider, languageProvider, child) {
           final fontFamily = languageProvider.isUrdu
               ? 'NotoNastaliqUrdu'
               : 'Poppins';
 
-          final lightTheme =
-          AppTheme.lightTheme.copyWith(
-            textTheme:
-            AppTheme.lightTheme.textTheme.apply(
+          final lightTheme = AppTheme.lightTheme.copyWith(
+            textTheme: AppTheme.lightTheme.textTheme.apply(
               fontFamily: fontFamily,
             ),
-            primaryTextTheme: AppTheme
-                .lightTheme
-                .primaryTextTheme
-                .apply(
+            primaryTextTheme: AppTheme.lightTheme.primaryTextTheme.apply(
               fontFamily: fontFamily,
             ),
           );
 
           final darkTheme = AppTheme.darkTheme.copyWith(
-            textTheme:
-            AppTheme.darkTheme.textTheme.apply(
+            textTheme: AppTheme.darkTheme.textTheme.apply(
               fontFamily: fontFamily,
             ),
-            primaryTextTheme: AppTheme
-                .darkTheme
-                .primaryTextTheme
-                .apply(
+            primaryTextTheme: AppTheme.darkTheme.primaryTextTheme.apply(
               fontFamily: fontFamily,
             ),
           );
@@ -321,28 +241,20 @@ class AgriConnectApp extends StatelessWidget {
             initialRoute: '/',
             onGenerateRoute: _generateRoute,
             builder: (context, child) {
-              final page =
-                  child ?? const SizedBox.shrink();
+              final page = child ?? const SizedBox.shrink();
 
               return LayoutBuilder(
                 builder: (context, constraints) {
-                  if (
-                  !AppBreakpoints.isDesktopWidth(
-                    constraints.maxWidth,
-                  )
-                  ) {
+                  if (!AppBreakpoints.isDesktopWidth(constraints.maxWidth)) {
                     return page;
                   }
 
                   return ColoredBox(
-                    color: Theme.of(context)
-                        .scaffoldBackgroundColor,
+                    color: Theme.of(context).scaffoldBackgroundColor,
                     child: Center(
                       child: ConstrainedBox(
-                        constraints:
-                        const BoxConstraints(
-                          maxWidth: AppBreakpoints
-                              .maxContentWidth,
+                        constraints: const BoxConstraints(
+                          maxWidth: AppBreakpoints.maxContentWidth,
                         ),
                         child: page,
                       ),
@@ -352,15 +264,13 @@ class AgriConnectApp extends StatelessWidget {
               );
             },
             localizationsDelegates: const [
+              AppLocalizations.delegate,
               GlobalMaterialLocalizations.delegate,
               GlobalWidgetsLocalizations.delegate,
               GlobalCupertinoLocalizations.delegate,
             ],
             locale: languageProvider.locale,
-            supportedLocales: const [
-              Locale('en'),
-              Locale('ur'),
-            ],
+            supportedLocales: const [Locale('en'), Locale('ur')],
             theme: lightTheme,
             darkTheme: darkTheme,
             themeMode: themeProvider.themeMode,
@@ -374,14 +284,12 @@ class AgriConnectApp extends StatelessWidget {
 class _AdminRouteGuard extends StatelessWidget {
   final Widget child;
 
-  const _AdminRouteGuard({
-    required this.child,
-  });
+  const _AdminRouteGuard({required this.child});
 
   @override
   Widget build(BuildContext context) {
     final role = context.select<AuthProvider, String>(
-          (provider) => provider.role.trim().toLowerCase(),
+      (provider) => provider.role.trim().toLowerCase(),
     );
 
     if (role == 'admin') {

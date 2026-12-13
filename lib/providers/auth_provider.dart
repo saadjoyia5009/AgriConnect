@@ -1,14 +1,18 @@
 import 'package:flutter/material.dart';
 
 import '../services/auth_service.dart';
+import '../services/google_auth_service.dart';
 
 class AuthProvider extends ChangeNotifier {
   final AuthService _authService = AuthService();
+  final GoogleAuthService _googleAuthService = GoogleAuthService();
 
   bool isPasswordHidden = true;
   bool rememberMe = false;
   bool isLoading = false;
   String? errorMessage;
+  bool isGoogleUser = false;
+  bool needsRoleSelection = false;
 
   String selectedRole = "Farmer";
 
@@ -71,10 +75,7 @@ class AuthProvider extends ChangeNotifier {
     return normalizedRole;
   }
 
-  Future<bool> login({
-    required String email,
-    required String password,
-  }) async {
+  Future<bool> login({required String email, required String password}) async {
     isLoading = true;
     errorMessage = null;
     notifyListeners();
@@ -91,6 +92,8 @@ class AuthProvider extends ChangeNotifier {
         _role = (response.role ?? "").trim().toLowerCase();
         _password = password;
         _userId = response.userId;
+        isGoogleUser = false;
+        needsRoleSelection = false;
 
         /*
          * Phone aur location login response mein available hon
@@ -109,6 +112,50 @@ class AuthProvider extends ChangeNotifier {
       return false;
     } catch (error) {
       errorMessage = "Login failed. Please check your internet connection.";
+      return false;
+    } finally {
+      isLoading = false;
+      notifyListeners();
+    }
+  }
+
+  Future<bool> loginWithGoogle({String? role}) async {
+    isLoading = true;
+    errorMessage = null;
+    needsRoleSelection = false;
+    notifyListeners();
+
+    try {
+      final idToken = await _googleAuthService.getIdToken();
+      if (idToken == null) return false;
+
+      final response = await _authService.googleLogin(
+        idToken: idToken,
+        role: role,
+      );
+
+      if (response.needsRole) {
+        needsRoleSelection = true;
+        return false;
+      }
+
+      if (response.success) {
+        _userName = (response.username ?? '').trim();
+        _email = (response.email ?? '').trim();
+        _phone = (response.phone ?? '').trim();
+        _location = (response.address ?? '').trim();
+        _role = (response.role ?? '').trim().toLowerCase();
+        _password = '';
+        _userId = response.userId;
+        isGoogleUser = true;
+        errorMessage = null;
+        return true;
+      }
+
+      errorMessage = response.message;
+      return false;
+    } catch (_) {
+      errorMessage = 'Google login failed. Please try again.';
       return false;
     } finally {
       isLoading = false;
@@ -144,7 +191,6 @@ class AuthProvider extends ChangeNotifier {
       );
 
       if (response.success) {
-
         _clearAuthenticatedUserData();
 
         errorMessage = null;
@@ -155,7 +201,7 @@ class AuthProvider extends ChangeNotifier {
       return false;
     } catch (error) {
       errorMessage =
-      "Account creation failed. Please check your internet connection.";
+          "Account creation failed. Please check your internet connection.";
       return false;
     } finally {
       isLoading = false;
@@ -201,7 +247,7 @@ class AuthProvider extends ChangeNotifier {
       return false;
     } catch (error) {
       errorMessage =
-      "OTP verification failed. Please check your internet connection.";
+          "OTP verification failed. Please check your internet connection.";
       return false;
     } finally {
       isLoading = false;
@@ -209,9 +255,7 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
-  Future<bool> forgotPassword({
-    required String email,
-  }) async {
+  Future<bool> forgotPassword({required String email}) async {
     final cleanEmail = email.trim().toLowerCase();
 
     if (cleanEmail.isEmpty) {
@@ -225,9 +269,7 @@ class AuthProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final response = await _authService.forgotPassword(
-        email: cleanEmail,
-      );
+      final response = await _authService.forgotPassword(email: cleanEmail);
 
       if (response.success) {
         _resetEmail = cleanEmail;
@@ -240,7 +282,7 @@ class AuthProvider extends ChangeNotifier {
       return false;
     } catch (error) {
       errorMessage =
-      "Unable to send OTP. Please check your internet connection.";
+          "Unable to send OTP. Please check your internet connection.";
       return false;
     } finally {
       isLoading = false;
@@ -248,9 +290,7 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
-  Future<bool> verifyOtp({
-    required String otp,
-  }) async {
+  Future<bool> verifyOtp({required String otp}) async {
     final cleanOtp = otp.trim();
 
     if (_resetEmail.trim().isEmpty) {
@@ -285,7 +325,7 @@ class AuthProvider extends ChangeNotifier {
       return false;
     } catch (error) {
       errorMessage =
-      "OTP verification failed. Please check your internet connection.";
+          "OTP verification failed. Please check your internet connection.";
       return false;
     } finally {
       isLoading = false;
@@ -354,7 +394,7 @@ class AuthProvider extends ChangeNotifier {
       return false;
     } catch (error) {
       errorMessage =
-      "Password reset failed. Please check your internet connection.";
+          "Password reset failed. Please check your internet connection.";
       return false;
     } finally {
       isLoading = false;
@@ -368,6 +408,7 @@ class AuthProvider extends ChangeNotifier {
 
     try {
       await _authService.logout();
+      await _googleAuthService.signOut();
     } finally {
       _clearAuthenticatedUserData();
 
@@ -391,6 +432,8 @@ class AuthProvider extends ChangeNotifier {
     _location = "";
     _profileImagePath = null;
     _userId = null;
+    isGoogleUser = false;
+    needsRoleSelection = false;
   }
 
   bool changePassword({

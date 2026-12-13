@@ -10,6 +10,8 @@ import '../../widgets/farmer_dashboard/dashboard_colors.dart';
 import '../../widgets/farmer_dashboard/dashboard_error_view.dart';
 import 'farmer_notification_screen.dart';
 import 'farmer_top_bar.dart';
+import '../../providers/profile_provider.dart';
+import '../../providers/weather_provider.dart';
 
 class FarmerDashboardScreen extends StatefulWidget {
   const FarmerDashboardScreen({super.key});
@@ -57,7 +59,42 @@ class _FarmerDashboardScreenState extends State<FarmerDashboardScreen> {
         _errorMessage = null;
       });
 
-      await context.read<CropProvider>().fetchFarmerDashboard();
+      final cropProvider = context.read<CropProvider>();
+      final profileProvider = context.read<ProfileProvider>();
+      final weatherProvider = context.read<WeatherProvider>();
+
+      // ============================================================
+      // LOAD DASHBOARD
+      // ============================================================
+
+      await cropProvider.fetchFarmerDashboard();
+
+      if (!mounted) return;
+
+      // ============================================================
+      // LOAD USER PROFILE
+      // ============================================================
+
+      if (profileProvider.profile == null) {
+        await profileProvider.fetchProfile();
+      }
+
+      if (!mounted) return;
+
+      // ============================================================
+      // GET USER LOCATION
+      // ============================================================
+
+      final location = profileProvider.profile?.address.trim() ?? "";
+
+      // ============================================================
+      // LOAD WEATHER ACCORDING TO USER LOCATION
+      // ============================================================
+
+      if (location.isNotEmpty &&
+          location.toLowerCase() != "no location added") {
+        await weatherProvider.fetchWeatherByCity(location);
+      }
 
       if (!mounted) return;
 
@@ -76,16 +113,11 @@ class _FarmerDashboardScreenState extends State<FarmerDashboardScreen> {
 
   void _openVoiceAssistant() {
     if (_voiceAssistantEntry != null) {
-      debugPrint(
-        '[VOICE-OVERLAY] Assistant already visible.',
-      );
+      debugPrint('[VOICE-OVERLAY] Assistant already visible.');
       return;
     }
 
-    final overlay = Overlay.of(
-      context,
-      rootOverlay: true,
-    );
+    final overlay = Overlay.of(context, rootOverlay: true);
 
     _voiceAssistantEntry = OverlayEntry(
       builder: (context) {
@@ -106,9 +138,7 @@ class _FarmerDashboardScreenState extends State<FarmerDashboardScreen> {
                   child: VoiceAssistantSheet(
                     onAction: _handleVoiceAction,
                     onMinimizedChanged: (minimized) {
-                      debugPrint(
-                        '[VOICE-OVERLAY] minimized=$minimized',
-                      );
+                      debugPrint('[VOICE-OVERLAY] minimized=$minimized');
 
                       if (minimized) {
                         _removeVoiceAssistant();
@@ -125,23 +155,19 @@ class _FarmerDashboardScreenState extends State<FarmerDashboardScreen> {
 
     overlay.insert(_voiceAssistantEntry!);
 
-    debugPrint(
-      '[VOICE-OVERLAY] Persistent assistant inserted.',
-    );
+    debugPrint('[VOICE-OVERLAY] Persistent assistant inserted.');
   }
 
-  Future<void> _handleVoiceAction(
-      Map<String, dynamic> action,
-      ) async {
+  Future<void> _handleVoiceAction(Map<String, dynamic> action) async {
     debugPrint(
       '[NAV-TRACE-7] _handleVoiceAction entered, mounted=$mounted, '
-          '_isNavigatingFromVoiceAction=$_isNavigatingFromVoiceAction',
+      '_isNavigatingFromVoiceAction=$_isNavigatingFromVoiceAction',
     );
 
     if (!mounted || _isNavigatingFromVoiceAction) {
       debugPrint(
         '[NAV-TRACE-7b] ABORT: mounted=$mounted, '
-            '_isNavigatingFromVoiceAction=$_isNavigatingFromVoiceAction',
+        '_isNavigatingFromVoiceAction=$_isNavigatingFromVoiceAction',
       );
       return;
     }
@@ -155,7 +181,7 @@ class _FarmerDashboardScreenState extends State<FarmerDashboardScreen> {
     if (type != 'navigate' && type != 'open_add_crop') {
       debugPrint(
         '[NAV-TRACE-7d] ABORT: type "$type" does not match '
-            'navigate/open_add_crop',
+        'navigate/open_add_crop',
       );
       return;
     }
@@ -174,23 +200,16 @@ class _FarmerDashboardScreenState extends State<FarmerDashboardScreen> {
     if (routeName != null) {
       _isNavigatingFromVoiceAction = true;
 
-      final nav = Navigator.of(
-        context,
-        rootNavigator: true,
-      );
+      final nav = Navigator.of(context, rootNavigator: true);
 
       debugPrint(
         '[NAV-TRACE-9] navigator=$nav '
-            'canPop=${nav.canPop()}',
+        'canPop=${nav.canPop()}',
       );
 
-      debugPrint(
-        '[NAV-TRACE-9b] exact route being pushed: $routeName',
-      );
+      debugPrint('[NAV-TRACE-9b] exact route being pushed: $routeName');
 
-      debugPrint(
-        '[NAV-TRACE-10] >>> calling pushNamed("$routeName") NOW',
-      );
+      debugPrint('[NAV-TRACE-10] >>> calling pushNamed("$routeName") NOW');
 
       nav.pushNamed(routeName).whenComplete(() {
         debugPrint(
@@ -214,7 +233,7 @@ class _FarmerDashboardScreenState extends State<FarmerDashboardScreen> {
         Navigator.pushNamedAndRemoveUntil(
           context,
           '/farmerDashboard',
-              (route) => false,
+          (route) => false,
         );
         break;
 
@@ -223,8 +242,7 @@ class _FarmerDashboardScreenState extends State<FarmerDashboardScreen> {
     }
   }
 
-  bool _isDark() =>
-      Theme.of(context).brightness == Brightness.dark;
+  bool _isDark() => Theme.of(context).brightness == Brightness.dark;
 
   Color get _cardColor => Theme.of(context).cardColor;
 
@@ -268,11 +286,12 @@ class _FarmerDashboardScreenState extends State<FarmerDashboardScreen> {
   @override
   Widget build(BuildContext context) {
     final cropProvider = context.watch<CropProvider>();
+    final profileProvider = context.watch<ProfileProvider>();
+    final weatherProvider = context.watch<WeatherProvider>();
     final lang = context.watch<LanguageProvider>();
 
     return Directionality(
-      textDirection:
-      lang.isUrdu ? TextDirection.rtl : TextDirection.ltr,
+      textDirection: lang.isUrdu ? TextDirection.rtl : TextDirection.ltr,
       child: Scaffold(
         backgroundColor: _isDark()
             ? Theme.of(context).scaffoldBackgroundColor
@@ -288,37 +307,43 @@ class _FarmerDashboardScreenState extends State<FarmerDashboardScreen> {
             );
           },
         ),
-        bottomNavigationBar:
-        const FarmerBottomNavbar(currentIndex: 0),
+        bottomNavigationBar: const FarmerBottomNavbar(currentIndex: 0),
+        floatingActionButton: FloatingActionButton(
+          onPressed: () => Navigator.pushNamed(context, '/orders'),
+          child: const Icon(Icons.receipt_long_outlined),
+        ),
         body: SafeArea(
           child: RefreshIndicator(
             color: DashboardColors.darkGreen,
             onRefresh: _loadDashboardData,
             child: _isLoading
                 ? const Center(
-              child: CircularProgressIndicator(
-                color: DashboardColors.darkGreen,
-              ),
-            )
+                    child: CircularProgressIndicator(
+                      color: DashboardColors.darkGreen,
+                    ),
+                  )
                 : _errorMessage != null
                 ? DashboardErrorView(
-              message: lang.t(_errorMessage!),
-              retryText: lang.t("retry"),
-              textColor: _textColor,
-              onRetry: _loadDashboardData,
-            )
+                    message: lang.t(_errorMessage!),
+                    retryText: lang.t("retry"),
+                    textColor: _textColor,
+                    onRetry: _loadDashboardData,
+                  )
                 : DashboardContent(
-              cropProvider: cropProvider,
-              lang: lang,
-              isDark: _isDark(),
-              cardColor: _cardColor,
-              textColor: _textColor,
-              subTextColor: _subTextColor,
-              softBorderColor: _softBorderColor,
-              voiceText: _voiceText,
-              onVoiceTap: _openVoiceAssistant,
-              dailyTips: _dailyTips(lang),
-            ),
+                    cropProvider: cropProvider,
+                    lang: lang,
+                    isDark: _isDark(),
+                    cardColor: _cardColor,
+                    textColor: _textColor,
+                    subTextColor: _subTextColor,
+                    softBorderColor: _softBorderColor,
+                    voiceText: _voiceText,
+                    onVoiceTap: _openVoiceAssistant,
+                    dailyTips: _dailyTips(lang),
+
+                    // NEW
+                    weather: weatherProvider.weather,
+                  ),
           ),
         ),
       ),

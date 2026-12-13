@@ -36,7 +36,27 @@ class WeatherToday extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final hasAlert = weather != null;
+    final hasWeather = weather != null;
+
+    final String temperature =
+    hasWeather ? _read(weather.temperature, "--") : "--";
+
+    final String location =
+    hasWeather ? _read(weather.location, "Location unavailable") : "Location unavailable";
+
+    final String condition =
+    hasWeather
+        ? _conditionText(weather.condition)
+        : (isUrdu ? "موسم دستیاب نہیں" : "Weather unavailable");
+
+    final String humidity =
+    hasWeather ? _read(weather.humidity, "--") : "--";
+
+    final String wind =
+    hasWeather ? _read(weather.wind, "--") : "--";
+
+    final String rainChance =
+    hasWeather ? _read(weather.precipitation, "--") : "--";
 
     return GestureDetector(
       onTap: onTap,
@@ -53,10 +73,23 @@ class WeatherToday extends StatelessWidget {
                 ? Colors.white12
                 : const Color(0xffcce5f5),
           ),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(
+                alpha: isDark ? 0.12 : 0.035,
+              ),
+              blurRadius: 16,
+              offset: const Offset(0, 6),
+            ),
+          ],
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            // =====================================================
+            // HEADER
+            // =====================================================
+
             Row(
               children: [
                 Expanded(
@@ -71,23 +104,38 @@ class WeatherToday extends StatelessWidget {
                     ),
                   ),
                 ),
-                Text(
-                  weatherForecast,
-                  style: const TextStyle(
-                    color: DashboardColors.blueColor,
-                    fontSize: 11,
-                    fontWeight: FontWeight.w800,
+
+                GestureDetector(
+                  onTap: onTap,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        weatherForecast,
+                        style: const TextStyle(
+                          color: DashboardColors.blueColor,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      const Icon(
+                        Icons.arrow_forward_ios_rounded,
+                        color: DashboardColors.blueColor,
+                        size: 11,
+                      ),
+                    ],
                   ),
-                ),
-                const SizedBox(width: 4),
-                const Icon(
-                  Icons.arrow_forward_ios_rounded,
-                  color: DashboardColors.blueColor,
-                  size: 11,
                 ),
               ],
             ),
+
             const SizedBox(height: 20),
+
+            // =====================================================
+            // MAIN WEATHER
+            // =====================================================
+
             Row(
               children: [
                 Container(
@@ -100,40 +148,56 @@ class WeatherToday extends StatelessWidget {
                     shape: BoxShape.circle,
                     boxShadow: [
                       BoxShadow(
-                        color: DashboardColors.blueColor.withOpacity(0.10),
+                        color: DashboardColors.blueColor.withValues(
+                          alpha: 0.10,
+                        ),
                         blurRadius: 12,
                       ),
                     ],
                   ),
-                  child: const Icon(
-                    Icons.wb_sunny_rounded,
-                    color: Color(0xffffb52e),
+                  child: Icon(
+                    _weatherIcon(weather),
+                    color: const Color(0xffffb52e),
                     size: 38,
                   ),
                 ),
+
                 const SizedBox(width: 13),
+
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
-                        "31°C",
-                        style: TextStyle(
+                      Text(
+                        temperature,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
                           color: Color(0xff176eab),
                           fontSize: 30,
                           fontWeight: FontWeight.w900,
                         ),
                       ),
+
+                      const SizedBox(height: 1),
+
                       Text(
-                        "Lahore, Punjab",
+                        location,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           color: textColor,
                           fontSize: 12,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
+
+                      const SizedBox(height: 2),
+
                       Text(
-                        isUrdu ? "دھوپ" : "Sunny",
+                        condition,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           color: subTextColor,
                           fontSize: 11,
@@ -145,49 +209,72 @@ class WeatherToday extends StatelessWidget {
                 ),
               ],
             ),
+
             const SizedBox(height: 20),
+
+            // =====================================================
+            // WEATHER METRICS
+            // =====================================================
+
             Row(
               children: [
                 Expanded(
                   child: _WeatherMetric(
                     icon: Icons.water_drop_outlined,
                     title: humidityTitle,
-                    value: "62%",
+                    value: humidity,
                     subTextColor: subTextColor,
                     textColor: textColor,
                   ),
                 ),
+
                 Expanded(
                   child: _WeatherMetric(
                     icon: Icons.air_rounded,
                     title: windTitle,
-                    value: "12 km/h",
+                    value: wind,
                     subTextColor: subTextColor,
                     textColor: textColor,
                   ),
                 ),
+
                 Expanded(
                   child: _WeatherMetric(
                     icon: Icons.water_drop_rounded,
                     title: rainChanceTitle,
-                    value: "20%",
+                    value: rainChance,
                     subTextColor: subTextColor,
                     textColor: textColor,
                   ),
                 ),
               ],
             ),
+
             const SizedBox(height: 14),
+
+            // =====================================================
+            // WEATHER UPDATE BUTTON
+            // =====================================================
+
             Container(
               width: double.infinity,
-              padding: const EdgeInsets.symmetric(vertical: 9),
+              padding: const EdgeInsets.symmetric(
+                vertical: 9,
+                horizontal: 10,
+              ),
               decoration: BoxDecoration(
-                color: DashboardColors.blueColor.withOpacity(0.08),
+                color: DashboardColors.blueColor.withValues(
+                  alpha: 0.08,
+                ),
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Text(
-                hasAlert ? weatherUpdate : goodConditionsText,
+                hasWeather
+                    ? weatherUpdate
+                    : goodConditionsText,
                 textAlign: TextAlign.center,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
                   color: DashboardColors.blueColor,
                   fontSize: 11,
@@ -199,6 +286,111 @@ class WeatherToday extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  // =============================================================
+  // SAFE VALUE READER
+  // =============================================================
+
+  String _read(dynamic value, String fallback) {
+    if (value == null) {
+      return fallback;
+    }
+
+    final text = value.toString().trim();
+
+    if (text.isEmpty || text.toLowerCase() == "null") {
+      return fallback;
+    }
+
+    return text;
+  }
+
+  // =============================================================
+  // WEATHER CONDITION
+  // =============================================================
+
+  String _conditionText(dynamic condition) {
+    final text = _read(condition, "");
+
+    if (text.isEmpty) {
+      return isUrdu ? "موسم دستیاب نہیں" : "Weather unavailable";
+    }
+
+    if (!isUrdu) {
+      return text;
+    }
+
+    switch (text.toLowerCase()) {
+      case "sunny":
+      case "clear sky":
+      case "clear":
+        return "دھوپ";
+
+      case "partly cloudy":
+        return "جزوی ابر آلود";
+
+      case "broken clouds":
+        return "ٹوٹے ہوئے بادل";
+
+      case "overcast clouds":
+      case "overcast":
+        return "ابر آلود";
+
+      case "scattered clouds":
+        return "چھائے ہوئے بادل";
+
+      case "rain":
+      case "light rain":
+        return "بارش";
+
+      case "heavy rain":
+        return "تیز بارش";
+
+      case "thunderstorm":
+        return "گرج چمک";
+
+      case "mist":
+        return "دھند";
+
+      case "fog":
+        return "کہرا";
+
+      default:
+        return text;
+    }
+  }
+
+  // =============================================================
+  // WEATHER ICON
+  // =============================================================
+
+  IconData _weatherIcon(dynamic weather) {
+    if (weather == null) {
+      return Icons.wb_sunny_rounded;
+    }
+
+    final condition =
+        weather.condition?.toString().toLowerCase() ?? "";
+
+    if (condition.contains("thunder")) {
+      return Icons.thunderstorm_rounded;
+    }
+
+    if (condition.contains("rain")) {
+      return Icons.water_drop_rounded;
+    }
+
+    if (condition.contains("cloud")) {
+      return Icons.cloud_rounded;
+    }
+
+    if (condition.contains("mist") ||
+        condition.contains("fog")) {
+      return Icons.cloud_rounded;
+    }
+
+    return Icons.wb_sunny_rounded;
   }
 }
 
@@ -226,18 +418,28 @@ class _WeatherMetric extends StatelessWidget {
           color: DashboardColors.blueColor,
           size: 18,
         ),
+
         const SizedBox(height: 5),
+
         Text(
           title,
+          textAlign: TextAlign.center,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
           style: TextStyle(
             color: subTextColor,
             fontSize: 9,
             fontWeight: FontWeight.w600,
           ),
         ),
+
         const SizedBox(height: 2),
+
         Text(
           value,
+          textAlign: TextAlign.center,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
           style: TextStyle(
             color: textColor,
             fontSize: 10.5,

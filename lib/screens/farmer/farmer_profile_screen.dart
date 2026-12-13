@@ -21,8 +21,7 @@ class FarmerProfileScreen extends StatefulWidget {
   }
 }
 
-class _FarmerProfileScreenState
-    extends State<FarmerProfileScreen> {
+class _FarmerProfileScreenState extends State<FarmerProfileScreen> {
   static const Color darkGreen = Color(0xff075739);
 
   @override
@@ -41,16 +40,13 @@ class _FarmerProfileScreenState
   }
 
   Future<void> _openEditProfile() async {
-    final profileProvider =
-    context.read<ProfileProvider>();
+    final profileProvider = context.read<ProfileProvider>();
 
     if (profileProvider.profile == null) return;
 
     await Navigator.push(
       context,
-      MaterialPageRoute(
-        builder: (_) => const EditProfileScreen(),
-      ),
+      MaterialPageRoute(builder: (_) => const EditProfileScreen()),
     );
 
     if (!mounted) return;
@@ -60,24 +56,21 @@ class _FarmerProfileScreenState
 
   @override
   Widget build(BuildContext context) {
-    final themeProvider =
-    context.watch<ThemeProvider>();
+    final themeProvider = context.watch<ThemeProvider>();
 
-    final languageProvider =
-    context.watch<LanguageProvider>();
+    final languageProvider = context.watch<LanguageProvider>();
 
-    final profileProvider =
-    context.watch<ProfileProvider>();
+    final profileProvider = context.watch<ProfileProvider>();
 
-    final isDark =
-        Theme.of(context).brightness == Brightness.dark;
+    final authProvider = context.watch<AuthProvider>();
+
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
       backgroundColor: isDark
           ? Theme.of(context).scaffoldBackgroundColor
           : const Color(0xfff9fbfa),
-      bottomNavigationBar:
-      const FarmerBottomNavbar(currentIndex: 4),
+      bottomNavigationBar: const FarmerBottomNavbar(currentIndex: 4),
       body: SafeArea(
         top: false,
         child: _buildContent(
@@ -85,45 +78,32 @@ class _FarmerProfileScreenState
           profileProvider,
           themeProvider,
           languageProvider,
+          authProvider,
         ),
       ),
     );
   }
 
   Widget _buildContent(
-      BuildContext context,
-      ProfileProvider profileProvider,
-      ThemeProvider themeProvider,
-      LanguageProvider languageProvider,
-      ) {
-    if (
-    profileProvider.isLoading &&
-        profileProvider.profile == null
-    ) {
-      return const Center(
-        child: CircularProgressIndicator(
-          color: darkGreen,
-        ),
-      );
+    BuildContext context,
+    ProfileProvider profileProvider,
+    ThemeProvider themeProvider,
+    LanguageProvider languageProvider,
+    AuthProvider authProvider,
+  ) {
+    if (profileProvider.isLoading && profileProvider.profile == null) {
+      return const Center(child: CircularProgressIndicator(color: darkGreen));
     }
 
-    if (
-    profileProvider.errorMessage != null &&
-        profileProvider.profile == null
-    ) {
-      return _errorView(
-        profileProvider,
-        languageProvider,
-      );
+    if (profileProvider.errorMessage != null &&
+        profileProvider.profile == null) {
+      return _errorView(profileProvider, languageProvider);
     }
 
     final profile = profileProvider.profile;
 
     if (profile == null) {
-      return _errorView(
-        profileProvider,
-        languageProvider,
-      );
+      return _errorView(profileProvider, languageProvider);
     }
 
     return RefreshIndicator(
@@ -138,36 +118,23 @@ class _FarmerProfileScreenState
               onCameraTap: _openEditProfile,
             ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(
-                18,
-                22,
-                18,
-                28,
-              ),
+              padding: const EdgeInsets.fromLTRB(18, 22, 18, 28),
               child: Column(
                 children: [
-                  PersonalInformationCard(
-                    profile: profile,
-                  ),
+                  PersonalInformationCard(profile: profile),
                   const SizedBox(height: 24),
                   ProfileActionCard(
                     language: languageProvider.isUrdu
                         ? languageProvider.t("urdu")
                         : languageProvider.t("english"),
-                    isDarkMode:
-                    themeProvider.isDarkMode,
+                    isDarkMode: themeProvider.isDarkMode,
+                    showChangePassword: !authProvider.isGoogleUser,
                     onEditProfile: _openEditProfile,
                     onLanguage: () {
-                      _showLanguageSheet(
-                        context,
-                        languageProvider,
-                      );
+                      _showLanguageSheet(context, languageProvider);
                     },
                     onNotifications: () {
-                      Navigator.pushNamed(
-                        context,
-                        "/notifications",
-                      );
+                      Navigator.pushNamed(context, "/notifications");
                     },
                     onChangePassword: () {
                       _showChangePasswordDialog(
@@ -179,19 +146,14 @@ class _FarmerProfileScreenState
                       await themeProvider.toggleTheme();
                     },
                     onHelpSupport: () {
-                      Navigator.pushNamed(
-                        context,
-                        "/customerSupport",
-                      );
+                      Navigator.pushNamed(context, "/customerSupport");
                     },
                     onAboutApp: () {
                       _showAboutAppDialog(context);
                     },
                   ),
                   const SizedBox(height: 28),
-                  ProfileLogoutButton(
-                    onTap: _logout,
-                  ),
+                  ProfileLogoutButton(onTap: _logout),
                   const SizedBox(height: 18),
                 ],
               ),
@@ -203,11 +165,10 @@ class _FarmerProfileScreenState
   }
 
   Widget _errorView(
-      ProfileProvider profileProvider,
-      LanguageProvider languageProvider,
-      ) {
-    final isDark =
-        Theme.of(context).brightness == Brightness.dark;
+    ProfileProvider profileProvider,
+    LanguageProvider languageProvider,
+  ) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return RefreshIndicator(
       color: darkGreen,
@@ -216,15 +177,10 @@ class _FarmerProfileScreenState
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.all(24),
         children: [
-          SizedBox(
-            height:
-            MediaQuery.sizeOf(context).height * 0.22,
-          ),
+          SizedBox(height: MediaQuery.sizeOf(context).height * 0.22),
           Icon(
             Icons.person_off_outlined,
-            color: isDark
-                ? Colors.red.shade200
-                : Colors.red,
+            color: isDark ? Colors.red.shade200 : Colors.red,
             size: 65,
           ),
           const SizedBox(height: 18),
@@ -233,10 +189,7 @@ class _FarmerProfileScreenState
                 languageProvider.t("somethingWentWrong"),
             textAlign: TextAlign.center,
             style: TextStyle(
-              color: Theme.of(context)
-                  .textTheme
-                  .bodyLarge
-                  ?.color,
+              color: Theme.of(context).textTheme.bodyLarge?.color,
               fontSize: 15,
               fontWeight: FontWeight.w700,
             ),
@@ -259,58 +212,40 @@ class _FarmerProfileScreenState
   }
 
   Future<void> _logout() async {
-    final authProvider =
-    context.read<AuthProvider>();
+    final authProvider = context.read<AuthProvider>();
 
-    final profileProvider =
-    context.read<ProfileProvider>();
+    final profileProvider = context.read<ProfileProvider>();
 
     await authProvider.logout();
     profileProvider.clearProfile();
 
     if (!mounted) return;
 
-    Navigator.pushNamedAndRemoveUntil(
-      context,
-      "/login",
-          (route) => false,
-    );
+    Navigator.pushNamedAndRemoveUntil(context, "/login", (route) => false);
   }
 
   void _showLanguageSheet(
-      BuildContext context,
-      LanguageProvider languageProvider,
-      ) {
-    final isDark =
-        Theme.of(context).brightness == Brightness.dark;
+    BuildContext context,
+    LanguageProvider languageProvider,
+  ) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     showModalBottomSheet(
       context: context,
-      backgroundColor: isDark
-          ? Theme.of(context).cardColor
-          : Colors.white,
+      backgroundColor: isDark ? Theme.of(context).cardColor : Colors.white,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(
-          top: Radius.circular(24),
-        ),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       builder: (sheetContext) {
         return Padding(
-          padding: const EdgeInsets.fromLTRB(
-            22,
-            20,
-            22,
-            28,
-          ),
+          padding: const EdgeInsets.fromLTRB(22, 20, 22, 28),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
                 languageProvider.t("selectLanguage"),
                 style: TextStyle(
-                  color: isDark
-                      ? Colors.white
-                      : darkGreen,
+                  color: isDark ? Colors.white : darkGreen,
                   fontSize: 22,
                   fontWeight: FontWeight.w900,
                 ),
@@ -336,28 +271,22 @@ class _FarmerProfileScreenState
   }
 
   Widget _languageTile(
-      BuildContext sheetContext,
-      LanguageProvider languageProvider, {
-        required String languageName,
-        required String languageCode,
-      }) {
-    final isSelected =
-        languageProvider.locale.languageCode ==
-            languageCode;
+    BuildContext sheetContext,
+    LanguageProvider languageProvider, {
+    required String languageName,
+    required String languageCode,
+  }) {
+    final isSelected = languageProvider.locale.languageCode == languageCode;
 
     return ListTile(
       tileColor: isSelected
           ? (Theme.of(sheetContext).brightness == Brightness.dark
-          ? darkGreen.withValues(alpha: 0.14)
-          : const Color(0xffeef8f2))
+                ? darkGreen.withValues(alpha: 0.14)
+                : const Color(0xffeef8f2))
           : Colors.transparent,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       onTap: () async {
-        await languageProvider.changeLanguage(
-          languageCode,
-        );
+        await languageProvider.changeLanguage(languageCode);
 
         if (!sheetContext.mounted) return;
 
@@ -369,46 +298,30 @@ class _FarmerProfileScreenState
           context,
           languageProvider
               .t("languageChanged")
-              .replaceAll(
-            "{value}",
-            languageName,
-          ),
+              .replaceAll("{value}", languageName),
         );
       },
       leading: Icon(
         Icons.language,
-        color: isSelected
-            ? darkGreen
-            : Colors.grey,
+        color: isSelected ? darkGreen : Colors.grey,
       ),
       title: Text(
         languageName,
         style: TextStyle(
-          fontWeight: isSelected
-              ? FontWeight.w900
-              : FontWeight.w600,
+          fontWeight: isSelected ? FontWeight.w900 : FontWeight.w600,
           color: isSelected
               ? darkGreen
-              : Theme.of(sheetContext)
-              .textTheme
-              .bodyLarge
-              ?.color,
+              : Theme.of(sheetContext).textTheme.bodyLarge?.color,
         ),
       ),
       trailing: isSelected
-          ? const Icon(
-        Icons.check_circle,
-        color: darkGreen,
-      )
+          ? const Icon(Icons.check_circle, color: darkGreen)
           : null,
     );
   }
 
-  void _showAboutAppDialog(
-      BuildContext context,
-      ) {
-    final languageProvider =
-    context.read<LanguageProvider>();
+  void _showAboutAppDialog(BuildContext context) {
+    final languageProvider = context.read<LanguageProvider>();
 
     showAboutDialog(
       context: context,
@@ -421,41 +334,28 @@ class _FarmerProfileScreenState
             : darkGreen,
         size: 35,
       ),
-      children: [
-        Text(
-          languageProvider.t(
-            "farmerAppDescription",
-          ),
-        ),
-      ],
+      children: [Text(languageProvider.t("farmerAppDescription"))],
     );
   }
 
   void _showChangePasswordDialog(
-      BuildContext context,
-      AuthProvider authProvider,
-      ) {
-    final currentController =
-    TextEditingController();
+    BuildContext context,
+    AuthProvider authProvider,
+  ) {
+    final currentController = TextEditingController();
 
-    final newController =
-    TextEditingController();
+    final newController = TextEditingController();
 
-    final confirmController =
-    TextEditingController();
+    final confirmController = TextEditingController();
 
-    final languageProvider =
-    context.read<LanguageProvider>();
+    final languageProvider = context.read<LanguageProvider>();
 
     showDialog(
       context: context,
       builder: (dialogContext) {
         return AlertDialog(
           scrollable: true,
-          insetPadding:
-          const EdgeInsets.symmetric(
-            horizontal: 20,
-          ),
+          insetPadding: const EdgeInsets.symmetric(horizontal: 20),
           title: Text(
             languageProvider.t("changePassword"),
             style: TextStyle(
@@ -472,9 +372,7 @@ class _FarmerProfileScreenState
                 controller: currentController,
                 obscureText: true,
                 decoration: InputDecoration(
-                  labelText: languageProvider.t(
-                    "currentPassword",
-                  ),
+                  labelText: languageProvider.t("currentPassword"),
                   prefixIcon: Icon(
                     Icons.lock_outline,
                     color: Theme.of(dialogContext).brightness == Brightness.dark
@@ -488,9 +386,7 @@ class _FarmerProfileScreenState
                 controller: newController,
                 obscureText: true,
                 decoration: InputDecoration(
-                  labelText: languageProvider.t(
-                    "newPassword",
-                  ),
+                  labelText: languageProvider.t("newPassword"),
                   prefixIcon: Icon(
                     Icons.lock_reset,
                     color: Theme.of(dialogContext).brightness == Brightness.dark
@@ -504,9 +400,7 @@ class _FarmerProfileScreenState
                 controller: confirmController,
                 obscureText: true,
                 decoration: InputDecoration(
-                  labelText: languageProvider.t(
-                    "confirmPassword",
-                  ),
+                  labelText: languageProvider.t("confirmPassword"),
                   prefixIcon: Icon(
                     Icons.verified_outlined,
                     color: Theme.of(dialogContext).brightness == Brightness.dark
@@ -522,9 +416,7 @@ class _FarmerProfileScreenState
               onPressed: () {
                 Navigator.pop(dialogContext);
               },
-              child: Text(
-                languageProvider.t("cancel"),
-              ),
+              child: Text(languageProvider.t("cancel")),
             ),
             ElevatedButton(
               style: ElevatedButton.styleFrom(
@@ -532,54 +424,39 @@ class _FarmerProfileScreenState
                 foregroundColor: Colors.white,
               ),
               onPressed: () {
-                final currentPassword =
-                currentController.text.trim();
+                final currentPassword = currentController.text.trim();
 
-                final newPassword =
-                newController.text.trim();
+                final newPassword = newController.text.trim();
 
-                final confirmPassword =
-                confirmController.text.trim();
+                final confirmPassword = confirmController.text.trim();
 
-                if (
-                currentPassword.isEmpty ||
+                if (currentPassword.isEmpty ||
                     newPassword.isEmpty ||
-                    confirmPassword.isEmpty
-                ) {
+                    confirmPassword.isEmpty) {
                   _showSnackBar(
                     context,
-                    languageProvider.t(
-                      "pleaseEnterNewPassword",
-                    ),
+                    languageProvider.t("pleaseEnterNewPassword"),
                   );
                   return;
                 }
 
-                if (
-                newPassword != confirmPassword
-                ) {
+                if (newPassword != confirmPassword) {
                   _showSnackBar(
                     context,
-                    languageProvider.t(
-                      "passwordsDoNotMatch",
-                    ),
+                    languageProvider.t("passwordsDoNotMatch"),
                   );
                   return;
                 }
 
-                final success =
-                authProvider.changePassword(
-                  currentPassword:
-                  currentPassword,
+                final success = authProvider.changePassword(
+                  currentPassword: currentPassword,
                   newPassword: newPassword,
                 );
 
                 if (!success) {
                   _showSnackBar(
                     context,
-                    languageProvider.t(
-                      "currentPasswordIncorrect",
-                    ),
+                    languageProvider.t("currentPasswordIncorrect"),
                   );
                   return;
                 }
@@ -588,14 +465,10 @@ class _FarmerProfileScreenState
 
                 _showSnackBar(
                   context,
-                  languageProvider.t(
-                    "passwordUpdatedSuccessfully",
-                  ),
+                  languageProvider.t("passwordUpdatedSuccessfully"),
                 );
               },
-              child: Text(
-                languageProvider.t("update"),
-              ),
+              child: Text(languageProvider.t("update")),
             ),
           ],
         );
@@ -607,21 +480,15 @@ class _FarmerProfileScreenState
     });
   }
 
-  void _showSnackBar(
-      BuildContext context,
-      String message,
-      ) {
+  void _showSnackBar(BuildContext context, String message) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(message),
-        backgroundColor:
-        Theme.of(context).brightness == Brightness.dark
+        backgroundColor: Theme.of(context).brightness == Brightness.dark
             ? const Color(0xff17432f)
             : darkGreen,
         behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       ),
     );
   }

@@ -1,3 +1,4 @@
+import 'package:agriconnect/models/weather_model.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -23,7 +24,14 @@ class DashboardContent extends StatelessWidget {
   final VoidCallback onVoiceTap;
   final List<Map<String, dynamic>> dailyTips;
 
+  // ============================================================
+  // ACTUAL WEATHER DATA
+  // ============================================================
+
+  final WeatherModel? weather;
+
   const DashboardContent({
+    super.key,
     required this.cropProvider,
     required this.lang,
     required this.isDark,
@@ -34,6 +42,7 @@ class DashboardContent extends StatelessWidget {
     required this.voiceText,
     required this.onVoiceTap,
     required this.dailyTips,
+    required this.weather,
   });
 
   @override
@@ -44,6 +53,11 @@ class DashboardContent extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+
+          // ======================================================
+          // FARMER OVERVIEW
+          // ======================================================
+
           FarmerOverview(
             isDark: isDark,
             cardColor: cardColor,
@@ -61,16 +75,29 @@ class DashboardContent extends StatelessWidget {
             priceTrendValue: lang.t("rising"),
             weatherTitle: lang.t("weather"),
             weatherValue: lang.t("checkNow"),
-            onWeatherTap: () => Navigator.pushNamed(context, "/weather"),
+            onWeatherTap: () {
+              Navigator.pushNamed(
+                context,
+                "/weather",
+              );
+            },
             onVoiceTap: onVoiceTap,
             voiceText: voiceText,
           ),
+
           const SizedBox(height: 28),
+
+          // ======================================================
+          // QUICK ACTIONS
+          // ======================================================
+
           _SectionHeader(
             title: lang.t("quickActions"),
             showViewAll: true,
           ),
+
           const SizedBox(height: 14),
+
           QuickActions(
             addCropTitle: lang.t("addCrop"),
             addCropSubtitle: lang.t("listNewCrop"),
@@ -83,10 +110,20 @@ class DashboardContent extends StatelessWidget {
             cardColor: cardColor,
             textColor: textColor,
             subTextColor: subTextColor,
-            onMyCropsTap: () =>
-                Navigator.pushNamed(context, "/myCrops"),
+            onMyCropsTap: () {
+              Navigator.pushNamed(
+                context,
+                "/myCrops",
+              );
+            },
           ),
+
           const SizedBox(height: 26),
+
+          // ======================================================
+          // ATTENTION NEEDED
+          // ======================================================
+
           AttentionNeeded(
             newInquiries: cropProvider.newInquiries,
             weatherAlert: cropProvider.weatherAlert,
@@ -96,36 +133,67 @@ class DashboardContent extends StatelessWidget {
             title: lang.t("actionRequired"),
             weatherAlertFallback: lang.t("weatherAlert"),
             isUrdu: lang.isUrdu,
-            onMyCropsTap: () =>
-                Navigator.pushNamed(context, "/myCrops"),
-            onWeatherTap: () =>
-                Navigator.pushNamed(context, "/weather"),
+            onMyCropsTap: () {
+              Navigator.pushNamed(
+                context,
+                "/myCrops",
+              );
+            },
+            onWeatherTap: () {
+              Navigator.pushNamed(
+                context,
+                "/weather",
+              );
+            },
           ),
+
           const SizedBox(height: 26),
+
+          // ======================================================
+          // WEATHER
+          // ======================================================
+
           LayoutBuilder(
             builder: (context, constraints) {
+
+              // ==================================================
+              // TABLET / DESKTOP
+              // ==================================================
+
               if (constraints.maxWidth >= 720) {
                 return Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                  crossAxisAlignment:
+                  CrossAxisAlignment.start,
                   children: [
                     const SizedBox(width: 16),
+
                     Expanded(
                       child: WeatherToday(
-                        weather: cropProvider.weatherAlert,
+                        weather: weather,
                         isDark: isDark,
                         cardColor: cardColor,
                         textColor: textColor,
                         subTextColor: subTextColor,
-                        weatherUpdate: lang.t("weatherUpdate"),
-                        weatherForecast: lang.t("weatherForecast"),
-                        humidityTitle: lang.t("humidity"),
-                        windTitle: lang.t("wind"),
-                        rainChanceTitle: lang.t("rainChanceLabel"),
-                        goodConditionsText: lang.isUrdu
-                            ? "کھیت کے کام کے لیے حالات اچھے ہیں"
-                            : "Good conditions for field work",
-                        onTap: () =>
-                            Navigator.pushNamed(context, "/weather"),
+                        weatherUpdate:
+                        lang.t("weatherUpdate"),
+                        weatherForecast:
+                        lang.t("weatherForecast"),
+                        humidityTitle:
+                        lang.t("humidity"),
+                        windTitle:
+                        lang.t("wind"),
+                        rainChanceTitle:
+                        lang.t("rainChance"),
+                        goodConditionsText:
+                        lang.t(
+                          "goodWeatherConditions",
+                        ),
+                        onTap: () {
+                          Navigator.pushNamed(
+                            context,
+                            "/weatherForecast",
+                          );
+                        },
                         isUrdu: lang.isUrdu,
                       ),
                     ),
@@ -133,49 +201,92 @@ class DashboardContent extends StatelessWidget {
                 );
               }
 
+              // ==================================================
+              // MOBILE
+              // ==================================================
+
               return Column(
                 children: [
                   const SizedBox(height: 16),
+
                   WeatherToday(
-                    weather: cropProvider.weatherAlert,
+                    // IMPORTANT:
+                    // Use WeatherProvider's WeatherModel.
+                    // Do NOT use cropProvider.weatherAlert here.
+                    weather: weather,
+
                     isDark: isDark,
                     cardColor: cardColor,
                     textColor: textColor,
                     subTextColor: subTextColor,
-                    weatherUpdate: lang.t("weatherUpdate"),
-                    weatherForecast: lang.t("weatherForecast"),
-                    humidityTitle: lang.t("humidity"),
-                    windTitle: lang.t("wind"),
-                    rainChanceTitle: lang.t("rainChanceLabel"),
-                    goodConditionsText: lang.isUrdu
+
+                    weatherUpdate:
+                    lang.t("weatherUpdate"),
+
+                    weatherForecast:
+                    lang.t("weatherForecast"),
+
+                    humidityTitle:
+                    lang.t("humidity"),
+
+                    windTitle:
+                    lang.t("wind"),
+
+                    rainChanceTitle:
+                    lang.t("rainChanceLabel"),
+
+                    goodConditionsText:
+                    lang.isUrdu
                         ? "کھیت کے کام کے لیے حالات اچھے ہیں"
                         : "Good conditions for field work",
-                    onTap: () =>
-                        Navigator.pushNamed(context, "/weather"),
+
+                    onTap: () {
+                      Navigator.pushNamed(
+                        context,
+                        "/weather",
+                      );
+                    },
+
                     isUrdu: lang.isUrdu,
                   ),
                 ],
               );
             },
           ),
+
           const SizedBox(height: 24),
+
+          // ======================================================
+          // AI FARMING INSIGHT
+          // ======================================================
+
           AiFarmingInsight(
             weatherAlert: cropProvider.weatherAlert,
             isDark: isDark,
             textColor: textColor,
             subTextColor: subTextColor,
-            sectionTitle: lang.t("dailyFarmingTip"),
-            seeMore: lang.t("seeMore"),
+            sectionTitle:
+            lang.t("dailyFarmingTip"),
+            seeMore:
+            lang.t("seeMore"),
             isUrdu: lang.isUrdu,
           ),
+
           const SizedBox(height: 20),
+
+          // ======================================================
+          // DAILY FARMING TIP
+          // ======================================================
+
           DailyFarmingTip(
             isDark: isDark,
             cardColor: cardColor,
             textColor: textColor,
             subTextColor: subTextColor,
-            sectionTitle: lang.t("dailyFarmingTip"),
-            seeMore: lang.t("seeMore"),
+            sectionTitle:
+            lang.t("dailyFarmingTip"),
+            seeMore:
+            lang.t("seeMore"),
             tips: dailyTips,
           ),
         ],
@@ -183,6 +294,10 @@ class DashboardContent extends StatelessWidget {
     );
   }
 }
+
+// ==================================================================
+// SECTION HEADER
+// ==================================================================
 
 class _SectionHeader extends StatelessWidget {
   final String title;
@@ -195,12 +310,23 @@ class _SectionHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final lang = context.watch<LanguageProvider>();
+    final lang =
+    context.watch<LanguageProvider>();
+
     final textColor =
-        Theme.of(context).textTheme.bodyLarge?.color ?? Colors.black;
+        Theme.of(context)
+            .textTheme
+            .bodyLarge
+            ?.color ??
+            Colors.black;
 
     return Row(
       children: [
+
+        // ==========================================================
+        // TITLE
+        // ==========================================================
+
         Expanded(
           child: Text(
             title.toUpperCase(),
@@ -212,23 +338,35 @@ class _SectionHeader extends StatelessWidget {
             ),
           ),
         ),
+
+        // ==========================================================
+        // VIEW ALL
+        // ==========================================================
+
         if (showViewAll)
           GestureDetector(
             onTap: () {},
             child: Row(
               children: [
+
                 Text(
                   lang.t("viewAll"),
                   style: const TextStyle(
-                    color: DashboardColors.darkGreen,
+                    color:
+                    DashboardColors.darkGreen,
                     fontSize: 12,
-                    fontWeight: FontWeight.w800,
+                    fontWeight:
+                    FontWeight.w800,
                   ),
                 ),
-                const SizedBox(width: 4),
+
+                const SizedBox(width: 5),
+
                 const Icon(
-                  Icons.arrow_forward_ios_rounded,
-                  color: DashboardColors.darkGreen,
+                  Icons
+                      .arrow_forward_ios_rounded,
+                  color:
+                  DashboardColors.darkGreen,
                   size: 12,
                 ),
               ],

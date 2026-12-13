@@ -111,7 +111,7 @@ class _LoginScreenState extends State<LoginScreen> {
     if (!success) {
       final message =
           authProvider.errorMessage ??
-              context.read<LanguageProvider>().t("loginFailed");
+          context.read<LanguageProvider>().t("loginFailed");
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(message), backgroundColor: Colors.red),
@@ -121,6 +121,51 @@ class _LoginScreenState extends State<LoginScreen> {
     }
 
     _navigateByRole(authProvider.role);
+  }
+
+  Future<void> _loginWithGoogle(AuthProvider authProvider) async {
+    var success = await authProvider.loginWithGoogle();
+
+    if (!mounted) return;
+
+    if (authProvider.needsRoleSelection) {
+      final role = await _showGoogleRoleDialog();
+      if (!mounted || role == null) return;
+      success = await authProvider.loginWithGoogle(role: role);
+      if (!mounted) return;
+    }
+
+    if (success) {
+      _navigateByRole(authProvider.role);
+      return;
+    }
+
+    final message = authProvider.errorMessage;
+    if (message != null && message.isNotEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(message), backgroundColor: Colors.red),
+      );
+    }
+  }
+
+  Future<String?> _showGoogleRoleDialog() {
+    return showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Choose your role'),
+        content: const Text('Please select how you want to use AgriConnect.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, 'buyer'),
+            child: const Text('Buyer'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(dialogContext, 'farmer'),
+            child: const Text('Farmer'),
+          ),
+        ],
+      ),
+    );
   }
 
   @override
@@ -261,18 +306,46 @@ class _LoginScreenState extends State<LoginScreen> {
                             ),
                             child: authProvider.isLoading
                                 ? const SizedBox(
-                              height: 22,
-                              width: 22,
-                              child: CircularProgressIndicator(
-                                color: Colors.white,
-                                strokeWidth: 2.4,
-                              ),
-                            )
+                                    height: 22,
+                                    width: 22,
+                                    child: CircularProgressIndicator(
+                                      color: Colors.white,
+                                      strokeWidth: 2.4,
+                                    ),
+                                  )
                                 : Text(
-                              lang.t("login"),
-                              style: const TextStyle(
-                                fontSize: 16,
+                                    lang.t("login"),
+                                    style: const TextStyle(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w900,
+                                    ),
+                                  ),
+                          ),
+                        ),
+
+                        const SizedBox(height: 12),
+
+                        SizedBox(
+                          width: double.infinity,
+                          height: 52,
+                          child: OutlinedButton.icon(
+                            onPressed: authProvider.isLoading
+                                ? null
+                                : () => _loginWithGoogle(authProvider),
+                            icon: const Text(
+                              'G',
+                              style: TextStyle(
+                                color: Color(0xFF4285F4),
                                 fontWeight: FontWeight.w900,
+                                fontSize: 20,
+                              ),
+                            ),
+                            label: const Text('Continue with Google'),
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: const Color(0xFF26332D),
+                              side: const BorderSide(color: Color(0xFFB8C4BD)),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(16),
                               ),
                             ),
                           ),

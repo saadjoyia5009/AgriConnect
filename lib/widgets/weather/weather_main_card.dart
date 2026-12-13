@@ -1,13 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '../../providers/language_provider.dart';
 
 import '../../models/weather_model.dart';
+import '../../providers/language_provider.dart';
 import '../../utils/weather_ui_helper.dart';
 
 class WeatherMainCard extends StatelessWidget {
   final WeatherModel weather;
   final WeatherUiData uiData;
+
   final String humidityText;
   final String windText;
   final String feelsLikeText;
@@ -27,123 +28,283 @@ class WeatherMainCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark =
+        Theme.of(context).brightness ==
+            Brightness.dark;
+
+    final primaryGreen = isDark
+        ? const Color(0xff0E7A52)
+        : const Color(0xff08734B);
+
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(22),
+
       decoration: BoxDecoration(
         gradient: LinearGradient(
-          colors: uiData.gradient,
+          colors: [
+            primaryGreen,
+            const Color(0xff159B68),
+            isDark
+                ? const Color(0xff0D6747)
+                : const Color(0xff56B87E),
+          ],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
-        borderRadius: BorderRadius.circular(22),
+
+        borderRadius:
+            BorderRadius.circular(30),
+
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.18),
-            blurRadius: 14,
-            offset: const Offset(0, 8),
+            color:
+                primaryGreen.withValues(
+              alpha: 0.28,
+            ),
+            blurRadius: 26,
+            offset:
+                const Offset(0, 12),
           ),
         ],
       ),
-      child: Stack(
-        children: [
-          Positioned(
-            right: -10,
-            top: -10,
-            child: Icon(
-              uiData.backgroundIcon,
-              size: 110,
-              color: Colors.white.withOpacity(0.18),
+
+      child: ClipRRect(
+        borderRadius:
+            BorderRadius.circular(30),
+
+        child: Stack(
+          children: [
+            Positioned(
+              right: -25,
+              top: -30,
+
+              child: Icon(
+                uiData.backgroundIcon,
+                size: 180,
+                color: Colors.white
+                    .withValues(
+                  alpha: 0.10,
+                ),
+              ),
             ),
-          ),
-          Column(
-            children: [
-              Row(
-                children: [
-                  Text(uiData.emoji, style: const TextStyle(fontSize: 52)),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          weather.temperature,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 44,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.white,
-                          ),
-                        ),
-                        Text(
-                          weather.condition,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.w700,
-                            color: Colors.white,
-                          ),
-                        ),
-                      ],
-                    ),
+
+            Positioned(
+              left: -40,
+              bottom: -45,
+
+              child: Container(
+                width: 160,
+                height: 160,
+
+                decoration:
+                    BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: Colors.white
+                      .withValues(
+                    alpha: 0.05,
                   ),
+                ),
+              ),
+            ),
+
+            Padding(
+              padding:
+                  const EdgeInsets.all(20),
+
+              child: Column(
+                children: [
+                  _topSection(),
+
+                  const SizedBox(
+                    height: 22,
+                  ),
+
+                  _metricsContainer(context),
                 ],
               ),
-              const SizedBox(height: 26),
-              Container(
-                padding: const EdgeInsets.symmetric(vertical: 18),
-                decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.18),
-                  borderRadius: BorderRadius.circular(14),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _topSection() {
+    return Row(
+      crossAxisAlignment:
+          CrossAxisAlignment.center,
+      children: [
+        Container(
+          width: 76,
+          height: 76,
+
+          decoration: BoxDecoration(
+            color: Colors.white
+                .withValues(
+              alpha: 0.14,
+            ),
+            shape: BoxShape.circle,
+            border: Border.all(
+              color: Colors.white
+                  .withValues(
+                alpha: 0.18,
+              ),
+            ),
+          ),
+
+          alignment:
+              Alignment.center,
+
+          child: Text(
+            uiData.emoji,
+            style:
+                const TextStyle(
+              fontSize: 40,
+            ),
+          ),
+        ),
+
+        const SizedBox(width: 16),
+
+        Expanded(
+          child: Column(
+            crossAxisAlignment:
+                CrossAxisAlignment.start,
+            children: [
+              Text(
+                weather.temperature,
+                maxLines: 1,
+                overflow:
+                    TextOverflow.ellipsis,
+
+                style:
+                    const TextStyle(
+                  color: Colors.white,
+                  fontSize: 42,
+                  fontWeight:
+                      FontWeight.w900,
+                  letterSpacing: -1.5,
                 ),
-                child: Column(
-                  children: [
-                    Row(
-                      children: [
-                        _info(
-                          Icons.water_drop_outlined,
-                          humidityText,
-                          weather.humidity,
-                        ),
-                        _info(Icons.air, windText, weather.wind),
-                      ],
-                    ),
-                    const SizedBox(height: 20),
-                    Row(
-                      children: [
-                        _info(
-                          Icons.grain,
-                          context.watch<LanguageProvider>().t(
-                            "rainChanceLabel",
-                          ),
-                          weather.precipitation,
-                        ),
-                        _info(
-                          Icons.thermostat,
-                          feelsLikeText,
-                          weather.feelsLike,
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 20),
-                    Row(
-                      children: [
-                        _info(
-                          Icons.wb_sunny_outlined,
-                          uvIndexText,
-                          weather.uvIndex,
-                        ),
-                        _info(
-                          Icons.visibility_outlined,
-                          visibilityText,
-                          weather.visibility,
-                        ),
-                      ],
-                    ),
-                  ],
+              ),
+
+              const SizedBox(height: 2),
+
+              Text(
+                weather.condition,
+                maxLines: 2,
+                overflow:
+                    TextOverflow.ellipsis,
+
+                style:
+                    const TextStyle(
+                  color: Colors.white,
+                  fontSize: 17,
+                  fontWeight:
+                      FontWeight.w700,
                 ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _metricsContainer(BuildContext context) {
+    final lang = context.watch<LanguageProvider>();
+
+    return Container(
+      width: double.infinity,
+
+      padding:
+          const EdgeInsets.symmetric(
+        horizontal: 8,
+        vertical: 16,
+      ),
+
+      decoration: BoxDecoration(
+        color: Colors.white
+            .withValues(
+          alpha: 0.13,
+        ),
+
+        borderRadius:
+            BorderRadius.circular(22),
+
+        border: Border.all(
+          color: Colors.white
+              .withValues(
+            alpha: 0.13,
+          ),
+        ),
+      ),
+
+      child: Column(
+        children: [
+          Row(
+            children: [
+              _info(
+                Icons.water_drop_rounded,
+                humidityText,
+                weather.humidity,
+              ),
+
+              _verticalDivider(),
+
+              _info(
+                Icons.air_rounded,
+                windText,
+                weather.wind,
+              ),
+            ],
+          ),
+
+          const SizedBox(height: 14),
+
+          _horizontalDivider(),
+
+          const SizedBox(height: 14),
+
+          Row(
+            children: [
+              _info(
+                Icons.water_drop_outlined,
+                lang.t(
+                  "rainChanceLabel",
+                ),
+                weather.precipitation,
+              ),
+
+              _verticalDivider(),
+
+              _info(
+                Icons.thermostat_rounded,
+                feelsLikeText,
+                weather.feelsLike,
+              ),
+            ],
+          ),
+
+          const SizedBox(height: 14),
+
+          _horizontalDivider(),
+
+          const SizedBox(height: 14),
+
+          Row(
+            children: [
+              _info(
+                Icons.wb_sunny_rounded,
+                uvIndexText,
+                weather.uvIndex,
+              ),
+
+              _verticalDivider(),
+
+              _info(
+                Icons.visibility_rounded,
+                visibilityText,
+                weather.visibility,
               ),
             ],
           ),
@@ -152,31 +313,93 @@ class WeatherMainCard extends StatelessWidget {
     );
   }
 
-  Widget _info(IconData icon, String title, String value) {
+  Widget _info(
+    IconData icon,
+    String title,
+    String value,
+  ) {
     return Expanded(
       child: Column(
         children: [
-          Icon(icon, color: Colors.white, size: 22),
-          const SizedBox(height: 6),
+          Container(
+            width: 36,
+            height: 36,
+
+            decoration:
+                BoxDecoration(
+              color: Colors.white
+                  .withValues(
+                alpha: 0.12,
+              ),
+              shape: BoxShape.circle,
+            ),
+
+            child: Icon(
+              icon,
+              color: Colors.white,
+              size: 19,
+            ),
+          ),
+
+          const SizedBox(height: 7),
+
           Text(
             title,
-            textAlign: TextAlign.center,
+            textAlign:
+                TextAlign.center,
             maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(color: Colors.white, fontSize: 12),
+            overflow:
+                TextOverflow.ellipsis,
+
+            style:
+                const TextStyle(
+              color: Colors.white70,
+              fontSize: 11,
+              fontWeight:
+                  FontWeight.w600,
+            ),
           ),
+
+          const SizedBox(height: 2),
+
           Text(
             value,
-            textAlign: TextAlign.center,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
+            textAlign:
+                TextAlign.center,
+            maxLines: 1,
+            overflow:
+                TextOverflow.ellipsis,
+
+            style:
+                const TextStyle(
               color: Colors.white,
               fontSize: 13,
-              fontWeight: FontWeight.bold,
+              fontWeight:
+                  FontWeight.w900,
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _verticalDivider() {
+    return Container(
+      width: 1,
+      height: 55,
+      color: Colors.white
+          .withValues(
+        alpha: 0.12,
+      ),
+    );
+  }
+
+  Widget _horizontalDivider() {
+    return Container(
+      height: 1,
+      color: Colors.white
+          .withValues(
+        alpha: 0.10,
       ),
     );
   }
