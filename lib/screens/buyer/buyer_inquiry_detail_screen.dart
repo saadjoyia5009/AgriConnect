@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../models/buyer_inquiry_model.dart';
+import '../../providers/buyer_inquiry_provider.dart';
 import '../../providers/language_provider.dart';
+import '../../utils/delivery_date.dart';
 import '../chat/chat_detail_screen.dart';
 import '../../widgets/buyer/buyer_app_bar.dart';
 
@@ -10,6 +12,20 @@ class BuyerInquiryDetailScreen extends StatelessWidget {
   final BuyerInquiryModel inquiry;
 
   const BuyerInquiryDetailScreen({super.key, required this.inquiry});
+
+  @override
+  Widget build(BuildContext context) {
+    final current = context.watch<BuyerInquiryProvider>().getInquiryById(
+      inquiry.id,
+    );
+    return _BuyerInquiryDetails(inquiry: current ?? inquiry);
+  }
+}
+
+class _BuyerInquiryDetails extends StatelessWidget {
+  const _BuyerInquiryDetails({required this.inquiry});
+
+  final BuyerInquiryModel inquiry;
 
   static const Color darkGreen = Color(0xff0F5C3A);
   static const Color lightBackground = Color(0xffF8FAF7);
@@ -167,7 +183,7 @@ class BuyerInquiryDetailScreen extends StatelessWidget {
           _detailRow(
             context,
             context.watch<LanguageProvider>().t("deliveryDate"),
-            _formatDate(inquiry.deliveryDate),
+            formatDeliveryDate(inquiry.deliveryDate),
             Icons.local_shipping_outlined,
           ),
           _divider(context),
@@ -405,7 +421,8 @@ class BuyerInquiryDetailScreen extends StatelessWidget {
   Widget _bottomButton(BuildContext context) {
     final isDark = _isDark(context);
     final canOpenChat = inquiry.chatAvailable;
-    final canViewOrder = inquiry.isAccepted;
+    final canViewOrder =
+        inquiry.isAccepted || (inquiry.isCompleted && inquiry.orderId != null);
 
     return Container(
       padding: const EdgeInsets.fromLTRB(18, 12, 18, 18),
@@ -421,13 +438,18 @@ class BuyerInquiryDetailScreen extends StatelessWidget {
         height: 52,
         width: double.infinity,
         child: ElevatedButton.icon(
-          onPressed: () {
+          onPressed: () async {
             if (canViewOrder) {
-              Navigator.pushNamed(
+              await Navigator.pushNamed(
                 context,
                 inquiry.orderId == null ? '/orders' : '/order-detail',
                 arguments: inquiry.orderId?.toString(),
               );
+              if (context.mounted) {
+                await context.read<BuyerInquiryProvider>().refreshInquiry(
+                  inquiry.id,
+                );
+              }
               return;
             }
             if (canOpenChat) {

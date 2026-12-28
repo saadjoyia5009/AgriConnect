@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../providers/auth_provider.dart';
+import '../../widgets/auth/change_password_dialog.dart';
 import '../../providers/language_provider.dart';
 import '../../providers/profile_provider.dart';
 import '../../providers/theme_provider.dart';
@@ -137,10 +138,7 @@ class _FarmerProfileScreenState extends State<FarmerProfileScreen> {
                       Navigator.pushNamed(context, "/notifications");
                     },
                     onChangePassword: () {
-                      _showChangePasswordDialog(
-                        context,
-                        context.read<AuthProvider>(),
-                      );
+                      _showChangePasswordDialog(context);
                     },
                     onAppearance: () async {
                       await themeProvider.toggleTheme();
@@ -338,146 +336,18 @@ class _FarmerProfileScreenState extends State<FarmerProfileScreen> {
     );
   }
 
-  void _showChangePasswordDialog(
+  Future<void> _showChangePasswordDialog(
     BuildContext context,
-    AuthProvider authProvider,
-  ) {
-    final currentController = TextEditingController();
-
-    final newController = TextEditingController();
-
-    final confirmController = TextEditingController();
-
-    final languageProvider = context.read<LanguageProvider>();
-
-    showDialog(
+  ) async {
+    final changed = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) {
-        return AlertDialog(
-          scrollable: true,
-          insetPadding: const EdgeInsets.symmetric(horizontal: 20),
-          title: Text(
-            languageProvider.t("changePassword"),
-            style: TextStyle(
-              fontWeight: FontWeight.w900,
-              color: Theme.of(dialogContext).brightness == Brightness.dark
-                  ? Colors.white
-                  : darkGreen,
-            ),
-          ),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                controller: currentController,
-                obscureText: true,
-                decoration: InputDecoration(
-                  labelText: languageProvider.t("currentPassword"),
-                  prefixIcon: Icon(
-                    Icons.lock_outline,
-                    color: Theme.of(dialogContext).brightness == Brightness.dark
-                        ? Colors.white70
-                        : darkGreen,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 10),
-              TextField(
-                controller: newController,
-                obscureText: true,
-                decoration: InputDecoration(
-                  labelText: languageProvider.t("newPassword"),
-                  prefixIcon: Icon(
-                    Icons.lock_reset,
-                    color: Theme.of(dialogContext).brightness == Brightness.dark
-                        ? Colors.white70
-                        : darkGreen,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 10),
-              TextField(
-                controller: confirmController,
-                obscureText: true,
-                decoration: InputDecoration(
-                  labelText: languageProvider.t("confirmPassword"),
-                  prefixIcon: Icon(
-                    Icons.verified_outlined,
-                    color: Theme.of(dialogContext).brightness == Brightness.dark
-                        ? Colors.white70
-                        : darkGreen,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () {
-                Navigator.pop(dialogContext);
-              },
-              child: Text(languageProvider.t("cancel")),
-            ),
-            ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: darkGreen,
-                foregroundColor: Colors.white,
-              ),
-              onPressed: () {
-                final currentPassword = currentController.text.trim();
-
-                final newPassword = newController.text.trim();
-
-                final confirmPassword = confirmController.text.trim();
-
-                if (currentPassword.isEmpty ||
-                    newPassword.isEmpty ||
-                    confirmPassword.isEmpty) {
-                  _showSnackBar(
-                    context,
-                    languageProvider.t("pleaseEnterNewPassword"),
-                  );
-                  return;
-                }
-
-                if (newPassword != confirmPassword) {
-                  _showSnackBar(
-                    context,
-                    languageProvider.t("passwordsDoNotMatch"),
-                  );
-                  return;
-                }
-
-                final success = authProvider.changePassword(
-                  currentPassword: currentPassword,
-                  newPassword: newPassword,
-                );
-
-                if (!success) {
-                  _showSnackBar(
-                    context,
-                    languageProvider.t("currentPasswordIncorrect"),
-                  );
-                  return;
-                }
-
-                Navigator.pop(dialogContext);
-
-                _showSnackBar(
-                  context,
-                  languageProvider.t("passwordUpdatedSuccessfully"),
-                );
-              },
-              child: Text(languageProvider.t("update")),
-            ),
-          ],
-        );
-      },
-    ).whenComplete(() {
-      currentController.dispose();
-      newController.dispose();
-      confirmController.dispose();
-    });
+      barrierDismissible: false,
+      builder: (_) => const ChangePasswordDialog(),
+    );
+    if (changed != true || !context.mounted) return;
+    context.read<ProfileProvider>().clearProfile();
+    _showSnackBar(context, 'Password changed successfully. Please sign in again.');
+    Navigator.of(context).pushNamedAndRemoveUntil('/login', (_) => false);
   }
 
   void _showSnackBar(BuildContext context, String message) {

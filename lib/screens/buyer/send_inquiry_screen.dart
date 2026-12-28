@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../../models/crop_model.dart';
 import '../../providers/buyer_inquiry_provider.dart';
 import '../../providers/language_provider.dart';
+import '../../utils/crop_amount.dart';
 import '../../widgets/buyer/buyer_app_bar.dart';
 
 class SendInquiryScreen extends StatefulWidget {
@@ -87,7 +87,7 @@ class _SendInquiryScreenState extends State<SendInquiryScreen> {
       return context.read<LanguageProvider>().t("requiredQuantityRequired");
     }
 
-    final quantity = double.tryParse(text);
+    final quantity = parseCropAmount(text);
 
     if (quantity == null) {
       return context.read<LanguageProvider>().t("validQuantityRequired");
@@ -120,7 +120,7 @@ class _SendInquiryScreenState extends State<SendInquiryScreen> {
       return context.read<LanguageProvider>().t("offeredPriceRequired");
     }
 
-    final price = double.tryParse(text);
+    final price = parseCropAmount(text);
 
     if (price == null) {
       return context.read<LanguageProvider>().t("validOfferedPriceRequired");
@@ -254,11 +254,6 @@ class _SendInquiryScreenState extends State<SendInquiryScreen> {
                       keyboardType: const TextInputType.numberWithOptions(
                         decimal: true,
                       ),
-                      inputFormatters: [
-                        FilteringTextInputFormatter.allow(
-                          RegExp(r'^\d*\.?\d{0,2}'),
-                        ),
-                      ],
                       suffixText: crop.unit,
                     ),
                     const SizedBox(height: 14),
@@ -271,11 +266,6 @@ class _SendInquiryScreenState extends State<SendInquiryScreen> {
                       keyboardType: const TextInputType.numberWithOptions(
                         decimal: true,
                       ),
-                      inputFormatters: [
-                        FilteringTextInputFormatter.allow(
-                          RegExp(r'^\d*\.?\d{0,2}'),
-                        ),
-                      ],
                       prefixText: "Rs. ",
                       suffixText: "/ ${crop.unit}",
                     ),
@@ -428,7 +418,6 @@ class _SendInquiryScreenState extends State<SendInquiryScreen> {
     required IconData icon,
     required String? Function(String?) validator,
     TextInputType? keyboardType,
-    List<TextInputFormatter>? inputFormatters,
     bool readOnly = false,
     VoidCallback? onTap,
     String? prefixText,
@@ -439,7 +428,6 @@ class _SendInquiryScreenState extends State<SendInquiryScreen> {
       readOnly: readOnly,
       onTap: onTap,
       keyboardType: keyboardType,
-      inputFormatters: inputFormatters,
       validator: validator,
       style: TextStyle(color: primaryText, fontWeight: FontWeight.w600),
       cursorColor: accentColor,

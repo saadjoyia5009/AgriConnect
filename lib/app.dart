@@ -8,7 +8,6 @@ import 'core/responsive/app_breakpoints.dart';
 import 'providers/admin_analytics_provider.dart';
 import 'providers/admin_crops_provider.dart';
 import 'providers/admin_dashboard_provider.dart';
-import 'providers/admin_reports_provider.dart';
 import 'providers/admin_users_provider.dart';
 import 'providers/auth_provider.dart';
 import 'providers/buyer_chat_provider.dart';
@@ -72,8 +71,32 @@ import 'screens/onboarding/onboarding_screen_two.dart';
 
 import 'screens/splash/splash_screen.dart';
 
-class AgriConnectApp extends StatelessWidget {
+class AgriConnectApp extends StatefulWidget {
   const AgriConnectApp({super.key});
+
+  @override
+  State<AgriConnectApp> createState() => _AgriConnectAppState();
+}
+
+class _AgriConnectAppState extends State<AgriConnectApp> {
+  final _navigator = GlobalKey<NavigatorState>();
+  final _messenger = GlobalKey<ScaffoldMessengerState>();
+
+  void _onSessionExpired() {
+    final navigator = _navigator.currentState;
+    if (navigator == null) return;
+    navigator.context.read<ProfileProvider>().clearProfile();
+    navigator.context.read<AdminProfileProvider>().clearProfile();
+    navigator.pushNamedAndRemoveUntil('/login', (_) => false);
+  }
+
+  void _onOfflineLogout() {
+    _messenger.currentState?.showSnackBar(
+      const SnackBar(
+        content: Text('Signed out on this device. Server sign-out could not be confirmed.'),
+      ),
+    );
+  }
 
   Route<dynamic> _animatedRoute(Widget page, RouteSettings settings) {
     return PageRouteBuilder(
@@ -181,26 +204,45 @@ class AgriConnectApp extends StatelessWidget {
 
         ChangeNotifierProvider(create: (_) => VoiceAssistantProvider()),
 
-        ChangeNotifierProvider(create: (_) => AuthProvider()),
+        ChangeNotifierProvider(
+          create: (_) => AuthProvider(
+            onSessionExpired: _onSessionExpired,
+            onOfflineLogout: _onOfflineLogout,
+          ),
+        ),
 
         // Farmer profile backend integration
         ChangeNotifierProvider(create: (_) => ProfileProvider()),
         ChangeNotifierProvider(create: (_) => AdminProfileProvider()),
         ChangeNotifierProvider(create: (_) => CropProvider()),
         ChangeNotifierProvider(create: (_) => InquiryProvider()),
-        ChangeNotifierProvider(create: (_) => OrderProvider()),
         ChangeNotifierProvider(create: (_) => WeatherProvider()),
         ChangeNotifierProvider(create: (_) => PricePredictionProvider()),
         ChangeNotifierProvider(create: (_) => DiseaseDetectionProvider()),
-        ChangeNotifierProvider(create: (_) => BuyerFavoriteProvider()),
+        ChangeNotifierProvider(
+          create: (context) => BuyerFavoriteProvider(
+            auth: context.read<AuthProvider>(),
+          ),
+        ),
         ChangeNotifierProvider(create: (_) => BuyerInquiryProvider()),
+        ChangeNotifierProvider(
+          create: (context) => OrderProvider(
+            onOrderChanged: (order) async {
+              final role = context.read<AuthProvider>().role;
+              if (role == 'buyer') {
+                await context.read<BuyerInquiryProvider>().syncOrder(order);
+              } else if (role == 'farmer') {
+                await context.read<InquiryProvider>().syncOrder(order);
+              }
+            },
+          ),
+        ),
         ChangeNotifierProvider(create: (_) => ChatProvider()),
         ChangeNotifierProvider(create: (_) => NotificationProvider()),
         ChangeNotifierProvider(create: (_) => AdminDashboardProvider()),
         ChangeNotifierProvider(create: (_) => AdminUsersProvider()),
         ChangeNotifierProvider(create: (_) => AdminCropsProvider()),
         ChangeNotifierProvider(create: (_) => AdminAnalyticsProvider()),
-        ChangeNotifierProvider(create: (_) => AdminReportsProvider()),
         ChangeNotifierProvider(create: (_) => ThemeProvider()),
         ChangeNotifierProvider(
           create: (_) =>
@@ -237,6 +279,8 @@ class AgriConnectApp extends StatelessWidget {
           );
 
           return MaterialApp(
+            navigatorKey: _navigator,
+            scaffoldMessengerKey: _messenger,
             debugShowCheckedModeBanner: false,
             initialRoute: '/',
             onGenerateRoute: _generateRoute,
@@ -288,14 +332,52 @@ class _AdminRouteGuard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final role = context.select<AuthProvider, String>(
-      (provider) => provider.role.trim().toLowerCase(),
+    final auth = context.watch<AuthProvider>();
+    if (auth.canAccessAdmin) return child;
+    if (auth.role.isEmpty) return const LoginScreen();
+
+    final lang = context.watch<LanguageProvider>();
+    final isAdmin = auth.role == 'admin';
+    return Scaffold(
+      appBar: AppBar(),
+      body: Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              lang.t('adminAccessDenied'),
+              textAlign: TextAlign.center,
+            ),
+            TextButton(
+              onPressed: auth.isLoading
+                  ? null
+                  : () async {
+                      final navigator = Navigator.of(context);
+                      if (!isAdmin) {
+                        if (navigator.canPop()) {
+                          navigator.pop();
+                        } else {
+                          navigator.pushReplacementNamed(
+                            auth.role == 'buyer'
+                                ? '/buyerDashboard'
+                                : '/farmerDashboard',
+                          );
+                        }
+                        return;
+                      }
+                      await auth.logout();
+                      if (context.mounted) {
+                        navigator.pushNamedAndRemoveUntil(
+                          '/login',
+                          (_) => false,
+                        );
+                      }
+                    },
+              child: Text(lang.t(isAdmin ? 'backToLogin' : 'home')),
+            ),
+          ],
+        ),
+      ),
     );
-
-    if (role == 'admin') {
-      return child;
-    }
-
-    return const LoginScreen();
   }
 }

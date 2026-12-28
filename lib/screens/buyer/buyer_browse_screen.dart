@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../../models/crop_model.dart';
 import '../../providers/crop_provider.dart';
 import '../../providers/buyer_favorite_provider.dart';
+import '../../widgets/buyer/buyer_favorite_feedback.dart';
 import '../../providers/language_provider.dart';
 
 import '../../widgets/buyer/buyer_bottom_navbar.dart';
@@ -44,6 +45,7 @@ class _BuyerBrowseScreenState extends State<BuyerBrowseScreen> {
     super.initState();
 
     Future.microtask(() {
+      if (!mounted) return;
       context.read<CropProvider>().fetchMarketplaceCrops();
 
       context.read<BuyerFavoriteProvider>().fetchFavorites();
@@ -55,6 +57,8 @@ class _BuyerBrowseScreenState extends State<BuyerBrowseScreen> {
   // ============================================================
 
   void _onNavTap(int index) {
+    if (index == 1) return;
+
     final routes = <int, String>{
       0: '/buyerDashboard',
       1: '/buyerBrowse',
@@ -85,10 +89,7 @@ class _BuyerBrowseScreenState extends State<BuyerBrowseScreen> {
         backgroundColor: isDark ? darkBackground : lightBackground,
 
         bottomNavigationBar: BuyerBottomNavBar(
-          // Existing navbar does not contain
-          // a Browse item, so we don't fake
-          // an incorrect active tab.
-          currentIndex: 0,
+          currentIndex: 1,
           onTap: _onNavTap,
         ),
 
@@ -102,6 +103,7 @@ class _BuyerBrowseScreenState extends State<BuyerBrowseScreen> {
 
                 slivers: [
                   SliverToBoxAdapter(child: _buildHeader(lang)),
+                  const SliverToBoxAdapter(child: BuyerFavoriteFeedback()),
 
                   SliverToBoxAdapter(
                     child: Padding(
@@ -620,9 +622,8 @@ class _BuyerBrowseScreenState extends State<BuyerBrowseScreen> {
 
                 isFavorite: favoriteProvider.isFavorite(crop.id),
 
-                onFavoriteTap: () async {
-                  await favoriteProvider.toggleFavorite(crop);
-                },
+                onFavoriteTap: favoriteProvider.canToggle(crop)
+                    ? () => updateBuyerFavorite(context, crop) : null,
 
                 onTap: () {
                   Navigator.push(

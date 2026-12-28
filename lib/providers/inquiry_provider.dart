@@ -1,12 +1,18 @@
 import 'package:flutter/material.dart';
 
 import '../models/inquiry_model.dart';
+import '../models/order_model.dart';
+import '../services/api_service.dart';
 import '../services/inquiry_service.dart';
 
 class InquiryProvider extends ChangeNotifier {
+  static const acceptanceUnconfirmedMessage =
+      'Could not confirm inquiry acceptance. Refresh inquiries before trying again.';
+
   String _selectedFilter = "Pending";
 
   bool _isLoading = false;
+  int _loadVersion = 0;
   bool _isActionLoading = false;
   String? _errorMessage;
 
@@ -60,15 +66,33 @@ class InquiryProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> syncOrder(OrderModel order) async {
+    final index = _inquiries.indexWhere(
+      (item) =>
+          item.id == order.inquiryId &&
+          (item.orderId == null || item.orderId.toString() == order.id),
+    );
+    if (index >= 0 && order.inquiryStatus.isNotEmpty) {
+      _inquiries[index] = _inquiries[index].copyWith(
+        status: order.inquiryStatus,
+        orderId: int.tryParse(order.id),
+      );
+    }
+    await fetchFarmerInquiries();
+  }
+
   Future<void> fetchFarmerInquiries() async {
-    if (_isLoading) return;
+    final version = ++_loadVersion;
 
     try {
       _isLoading = true;
       _errorMessage = null;
       notifyListeners();
 
-      final response = await InquiryService.fetchInquiries();
+      final response = await InquiryService.fetchInquiries().timeout(
+        const Duration(seconds: 35),
+      );
+      if (version != _loadVersion) return;
 
       final loadedInquiries = response
           .whereType<Map>()
@@ -79,15 +103,25 @@ class InquiryProvider extends ChangeNotifier {
         ..clear()
         ..addAll(loadedInquiries);
     } catch (error) {
+      if (version != _loadVersion) return;
       _errorMessage = "Unable to load inquiries: ${_cleanError(error)}";
     } finally {
-      _isLoading = false;
-      notifyListeners();
+      if (version == _loadVersion) {
+        _isLoading = false;
+        notifyListeners();
+      }
     }
   }
 
   Future<int?> acceptInquiry(String id) async {
     if (_isActionLoading) return null;
+    final current = getInquiryById(id);
+    if (current != null && current.status.trim().toLowerCase() != 'pending') {
+      _errorMessage =
+          'Unable to accept inquiry: Only pending inquiries can be accepted.';
+      notifyListeners();
+      return null;
+    }
 
     try {
       _isActionLoading = true;
@@ -96,27 +130,25 @@ class InquiryProvider extends ChangeNotifier {
 
       final response = await InquiryService.acceptInquiry(id);
       final responseData = response["data"];
-      final orderId =
-          _parseNullableInt(response['order_id']) ??
-          (responseData is Map
-              ? _parseNullableInt(responseData['order_id'])
-              : null);
-
-      final index = _inquiries.indexWhere((item) => item.id == id);
-
-      if (responseData is Map) {
-        if (index != -1) {
-          _inquiries[index] = InquiryModel.fromJson(
-            Map<String, dynamic>.from(responseData),
-          );
-        }
-      } else if (index != -1) {
-        _inquiries[index] = _inquiries[index].copyWith(status: "Accepted");
+      final linkedOrderId = responseData is Map
+          ? _parseNullableInt(responseData['order_id'])
+          : null;
+      final orderId = _parseNullableInt(response['order_id']) ?? linkedOrderId;
+      if (orderId == null ||
+          orderId <= 0 ||
+          (linkedOrderId != null && linkedOrderId != orderId)) {
+        throw const FormatException('Invalid acceptance confirmation.');
       }
 
+      _applyInquiryResponse(id, responseData, 'accepted');
+
       return orderId;
-    } catch (error) {
-      _errorMessage = "Unable to accept inquiry: ${_cleanError(error)}";
+    } on ApiException catch (error) {
+      _errorMessage = error.statusCode >= 500
+          ? acceptanceUnconfirmedMessage
+          : 'Unable to accept inquiry: ${error.message}';
+    } catch (_) {
+      _errorMessage = acceptanceUnconfirmedMessage;
     } finally {
       _isActionLoading = false;
       notifyListeners();
@@ -134,25 +166,27 @@ class InquiryProvider extends ChangeNotifier {
       notifyListeners();
 
       final response = await InquiryService.rejectInquiry(id);
-      final responseData = response["data"];
-
-      final index = _inquiries.indexWhere((item) => item.id == id);
-
-      if (index == -1) return;
-
-      if (responseData is Map) {
-        _inquiries[index] = InquiryModel.fromJson(
-          Map<String, dynamic>.from(responseData),
-        );
-      } else {
-        _inquiries[index] = _inquiries[index].copyWith(status: "Rejected");
-      }
+      _applyInquiryResponse(id, response["data"], 'rejected');
     } catch (error) {
       _errorMessage = "Unable to reject inquiry: ${_cleanError(error)}";
     } finally {
       _isActionLoading = false;
       notifyListeners();
     }
+  }
+
+  void _applyInquiryResponse(String id, dynamic data, String status) {
+    if (data is! Map ||
+        data['id']?.toString() != id ||
+        data['status'] != status) {
+      throw Exception('Invalid inquiry response received.');
+    }
+    final updated = InquiryModel.fromJson(Map<String, dynamic>.from(data));
+    final index = _inquiries.indexWhere((item) => item.id == id);
+    if (index >= 0) _inquiries[index] = updated;
+    // Discard any list response that started while this inquiry was pending.
+    _loadVersion++;
+    _isLoading = false;
   }
 
   void clearError() {

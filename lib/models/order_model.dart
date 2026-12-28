@@ -25,6 +25,9 @@ class OrderModel {
   final String quantity;
   final String totalPrice;
   final String status;
+  final String deliveryDate;
+  final String inquiryId;
+  final String inquiryStatus;
   final List<OrderHistoryItem> history;
 
   const OrderModel({
@@ -34,6 +37,9 @@ class OrderModel {
     required this.quantity,
     required this.totalPrice,
     required this.status,
+    this.deliveryDate = '',
+    this.inquiryId = '',
+    this.inquiryStatus = '',
     this.history = const [],
   });
 
@@ -55,6 +61,9 @@ class OrderModel {
       quantity: (json['quantity'] ?? '').toString(),
       totalPrice: (json['total_price'] ?? '').toString(),
       status: (json['status'] ?? '').toString(),
+      deliveryDate: json['delivery_date']?.toString() ?? '',
+      inquiryId: json['inquiry_id']?.toString() ?? '',
+      inquiryStatus: json['inquiry_status']?.toString() ?? '',
       history: history,
     );
   }

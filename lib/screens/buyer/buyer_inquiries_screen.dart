@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../models/buyer_inquiry_model.dart';
 import '../../widgets/buyer/buyer_bottom_navbar.dart';
 import '../../widgets/buyer/buyer_app_bar.dart';
 import '../../providers/buyer_inquiry_provider.dart';
@@ -9,13 +10,33 @@ import '../../widgets/inquiry/buyer_inquiry_card.dart';
 import 'buyer_inquiry_detail_screen.dart';
 import '../chat/chat_detail_screen.dart';
 
-class BuyerInquiriesScreen extends StatelessWidget {
+class BuyerInquiriesScreen extends StatefulWidget {
   const BuyerInquiriesScreen({super.key});
+
+  @override
+  State<BuyerInquiriesScreen> createState() => _BuyerInquiriesScreenState();
+}
+
+class _BuyerInquiriesScreenState extends State<BuyerInquiriesScreen> {
+  bool _opening = true;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      await _reload();
+      if (mounted) setState(() => _opening = false);
+    });
+  }
+
+  Future<void> _reload() async {
+    if (!mounted) return;
+    await context.read<BuyerInquiryProvider>().fetchBuyerInquiries();
+  }
 
   static const Color darkGreen = Color(0xFF0E5D3B);
   static const Color lightBackground = Color(0xFFF7FAF7);
   static const Color darkBackground = Color(0xFF0B1410);
-  static const Color darkCard = Color(0xFF15251E);
   static const Color lightGreen = Color(0xff9ff2c1);
 
   bool _isDark(BuildContext context) {
@@ -43,7 +64,19 @@ class BuyerInquiriesScreen extends StatelessWidget {
       textDirection: lang.isUrdu ? TextDirection.rtl : TextDirection.ltr,
       child: Scaffold(
         backgroundColor: isDark ? darkBackground : lightBackground,
-        appBar: BuyerAppBar(title: lang.t("myInquiries")),
+        appBar: BuyerAppBar(
+          title: lang.t("myInquiries"),
+          actions: [
+            IconButton(
+              tooltip: lang.isUrdu ? "آرڈرز" : "Orders",
+              icon: const Icon(Icons.receipt_long_outlined),
+              onPressed: () async {
+                await Navigator.pushNamed(context, '/orders');
+                await _reload();
+              },
+            ),
+          ],
+        ),
         bottomNavigationBar: BuyerBottomNavBar(
           currentIndex: 3,
           onTap: (index) => _onNavTap(context, index),
@@ -57,59 +90,59 @@ class BuyerInquiriesScreen extends StatelessWidget {
                   builder: (context, provider, _) {
                     final inquiries = provider.filteredInquiries;
 
-                    if (inquiries.isEmpty) {
+                    if (_opening || provider.isLoading) {
+                      return const Center(child: CircularProgressIndicator());
+                    }
+                    if (provider.errorMessage != null) {
                       return Center(
-                        child: Text(
-                          context.watch<LanguageProvider>().t(
-                            "noInquiriesFound",
-                          ),
-                          style: TextStyle(
-                            fontWeight: FontWeight.w700,
-                            color: _secondaryText(context),
-                          ),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              lang.isUrdu
+                                  ? 'انکوائریز لوڈ نہیں ہو سکیں۔'
+                                  : 'Could not load your inquiries.',
+                              textAlign: TextAlign.center,
+                            ),
+                            TextButton(
+                              onPressed: _reload,
+                              child: Text(lang.t("retry")),
+                            ),
+                          ],
                         ),
                       );
                     }
 
-                    return ListView.builder(
-                      padding: const EdgeInsets.all(16),
-                      itemCount: inquiries.length,
-                      itemBuilder: (context, index) {
-                        return BuyerInquiryCard(
-                          inquiry: inquiries[index],
-                          onViewDetails: () {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (_) => BuyerInquiryDetailScreen(
-                                  inquiry: inquiries[index],
+                    return RefreshIndicator(
+                      onRefresh: () =>
+                          provider.fetchBuyerInquiries(showLoading: false),
+                      child: CustomScrollView(
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        slivers: [
+                          if (inquiries.isEmpty)
+                            SliverFillRemaining(
+                              hasScrollBody: false,
+                              child: Center(
+                                child: Text(
+                                  lang.t("noInquiriesFound"),
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.w700,
+                                    color: _secondaryText(context),
+                                  ),
                                 ),
                               ),
-                            );
-                          },
-                          onMessageFarmer: () {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (_) => ChatDetailScreen(
-                                  conversationId:
-                                      inquiries[index].conversationId ?? '',
-                                  inquiryId: inquiries[index].id,
-                                  currentUserId: inquiries[index].buyerId,
-                                  otherUserId: inquiries[index].farmerId,
-                                  otherUserName: inquiries[index].farmerName,
-                                  cropName: inquiries[index].cropName,
-                                  cropImageUrl: inquiries[index].imageUrl,
-                                  quantity: inquiries[index].quantity,
-                                  offeredPrice: inquiries[index].offerPrice,
-                                  cropUnit: inquiries[index].cropUnit,
-                                  status: inquiries[index].status,
-                                ),
+                            )
+                          else
+                            SliverPadding(
+                              padding: const EdgeInsets.all(16),
+                              sliver: SliverList.builder(
+                                itemCount: inquiries.length,
+                                itemBuilder: (_, index) =>
+                                    _inquiryCard(inquiries[index]),
                               ),
-                            );
-                          },
-                        );
-                      },
+                            ),
+                        ],
+                      ),
                     );
                   },
                 ),
@@ -118,6 +151,42 @@ class BuyerInquiriesScreen extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+
+  Widget _inquiryCard(BuyerInquiryModel inquiry) {
+    return BuyerInquiryCard(
+      inquiry: inquiry,
+      onViewDetails: () async {
+        await Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => BuyerInquiryDetailScreen(inquiry: inquiry),
+          ),
+        );
+        await _reload();
+      },
+      onMessageFarmer: () async {
+        await Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => ChatDetailScreen(
+              conversationId: inquiry.conversationId ?? '',
+              inquiryId: inquiry.id,
+              currentUserId: inquiry.buyerId,
+              otherUserId: inquiry.farmerId,
+              otherUserName: inquiry.farmerName,
+              cropName: inquiry.cropName,
+              cropImageUrl: inquiry.imageUrl,
+              quantity: inquiry.quantity,
+              offeredPrice: inquiry.offerPrice,
+              cropUnit: inquiry.cropUnit,
+              status: inquiry.status,
+            ),
+          ),
+        );
+        await _reload();
+      },
     );
   }
 

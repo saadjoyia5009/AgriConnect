@@ -1,10 +1,9 @@
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
-import 'package:http/http.dart' as http;
 
 import '../config/api_config.dart';
-import '../utils/token_storage.dart';
+import 'api_service.dart';
 
 class AIChatResponse {
   final bool success;
@@ -43,28 +42,15 @@ class AIChatService {
     String language = 'en',
   }) async {
     // ---------------------------------------------------------
-    // Get JWT access token
-    // ---------------------------------------------------------
-
-    final token = await TokenStorage.getAccessToken();
-
-    if (token == null || token.isEmpty) {
-      throw Exception(
-        'Authentication token not found.',
-      );
-    }
-
-    // ---------------------------------------------------------
     // Send request
     // ---------------------------------------------------------
 
-    final response = await http.post(
+    final response = await ApiService.client.post(
       Uri.parse(
         '${ApiConfig.baseUrl}/ai/chat/',
       ),
       headers: {
         'Content-Type': 'application/json',
-        'Authorization': 'Bearer $token',
       },
       body: jsonEncode({
         'message': message,

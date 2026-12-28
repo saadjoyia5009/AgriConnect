@@ -32,7 +32,7 @@ class WeatherProvider extends ChangeNotifier {
       isLoading = false;
       notifyListeners();
     } catch (e) {
-      _setError(e, "WEATHER ERROR");
+      _setError(e);
     }
   }
 
@@ -59,7 +59,7 @@ class WeatherProvider extends ChangeNotifier {
       isLoading = false;
       notifyListeners();
     } catch (e) {
-      _setError(e, "WEATHER CITY ERROR");
+      _setError(e);
     }
   }
 
@@ -86,10 +86,11 @@ class WeatherProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  void _setError(Object e, String logTitle) {
-    debugPrint("$logTitle: $e");
+  void _setError(Object error) {
     isLoading = false;
-    errorMessage = e.toString().replaceAll("Exception: ", "");
+    errorMessage = error is WeatherException
+        ? error.message
+        : WeatherService.failureMessage;
     notifyListeners();
   }
 }

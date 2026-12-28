@@ -1,4 +1,5 @@
 import 'package:agriconnect/services/api_service.dart';
+import 'package:agriconnect/utils/crop_amount.dart';
 
 class InquiryService {
   static const String _endpoint = "/inquiries/";
@@ -6,21 +7,24 @@ class InquiryService {
   static Future<List<dynamic>> fetchInquiries() async {
     final response = await ApiService.get(_endpoint, auth: true);
 
-    if (response is List) {
-      return response;
+    final items = response is Map
+        ? response['results'] ?? response['data']
+        : response;
+    if (items is! List ||
+        items.any(
+          (item) =>
+              item is! Map ||
+              item['id'] == null ||
+              !const {
+                'pending',
+                'accepted',
+                'rejected',
+                'completed',
+              }.contains(item['status']),
+        )) {
+      throw Exception('Invalid inquiry list received.');
     }
-
-    if (response is Map) {
-      if (response["results"] is List) {
-        return response["results"] as List<dynamic>;
-      }
-
-      if (response["data"] is List) {
-        return response["data"] as List<dynamic>;
-      }
-    }
-
-    return [];
+    return items;
   }
 
   static Future<Map<String, dynamic>> sendInquiry({
@@ -30,10 +34,20 @@ class InquiryService {
     required String deliveryDate,
     required String message,
   }) async {
+    if ((parseCropAmount(quantity) ?? 0) <= 0) {
+      throw Exception(
+        'Enter a positive quantity with up to two decimal places.',
+      );
+    }
+    if ((parseCropAmount(offeredPrice) ?? 0) <= 0) {
+      throw Exception(
+        'Enter a positive offered price with up to two decimal places.',
+      );
+    }
     final response = await ApiService.post(_endpoint, {
       "crop": cropId,
-      "quantity_requested": quantity,
-      "offered_price": offeredPrice,
+      "quantity_requested": quantity.trim(),
+      "offered_price": offeredPrice.trim(),
       "delivery_date": deliveryDate,
       "message": message,
     }, auth: true);

@@ -2,13 +2,30 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../models/crop_model.dart';
 import '../../providers/language_provider.dart';
+import '../../providers/buyer_favorite_provider.dart';
 import '../../widgets/buyer/buyer_app_bar.dart';
+import '../../widgets/buyer/buyer_favorite_feedback.dart';
 import 'send_inquiry_screen.dart';
 
-class BuyerCropDetailScreen extends StatelessWidget {
+class BuyerCropDetailScreen extends StatefulWidget {
   final CropModel crop;
 
   const BuyerCropDetailScreen({super.key, required this.crop});
+
+  @override
+  State<BuyerCropDetailScreen> createState() => _BuyerCropDetailScreenState();
+}
+
+class _BuyerCropDetailScreenState extends State<BuyerCropDetailScreen> {
+  CropModel get crop => widget.crop;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) context.read<BuyerFavoriteProvider>().fetchFavorites();
+    });
+  }
 
   static const Color darkGreen = Color(0xff0F5C3A);
   static const Color lightBackground = Color(0xffF8FAF7);
@@ -35,6 +52,7 @@ class BuyerCropDetailScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = _isDark(context);
+    final favorites = context.watch<BuyerFavoriteProvider>();
 
     return Scaffold(
       backgroundColor: isDark ? darkBackground : lightBackground,
@@ -46,8 +64,10 @@ class BuyerCropDetailScreen extends StatelessWidget {
             padding: const EdgeInsetsDirectional.only(end: 10),
             child: IconButton(
               tooltip: context.watch<LanguageProvider>().t("favorites"),
-              icon: const Icon(Icons.favorite_border_rounded),
-              onPressed: () {},
+              icon: Icon(favorites.isFavorite(crop.id)
+                  ? Icons.favorite_rounded : Icons.favorite_border_rounded),
+              onPressed: favorites.canToggle(crop)
+                  ? () => updateBuyerFavorite(context, crop) : null,
             ),
           ),
         ],
@@ -57,6 +77,7 @@ class BuyerCropDetailScreen extends StatelessWidget {
         child: SingleChildScrollView(
           child: Column(
             children: [
+              const BuyerFavoriteFeedback(),
               _imageHeader(context),
               Padding(
                 padding: const EdgeInsets.all(18),
@@ -393,9 +414,11 @@ class BuyerCropDetailScreen extends StatelessWidget {
               ),
             ),
             child: IconButton(
-              icon: const Icon(Icons.favorite_border),
+              icon: Icon(context.watch<BuyerFavoriteProvider>().isFavorite(crop.id)
+                  ? Icons.favorite : Icons.favorite_border),
               color: _accent(context),
-              onPressed: () {},
+              onPressed: context.watch<BuyerFavoriteProvider>().canToggle(crop)
+                  ? () => updateBuyerFavorite(context, crop) : null,
             ),
           ),
           const SizedBox(width: 12),
@@ -403,7 +426,7 @@ class BuyerCropDetailScreen extends StatelessWidget {
             child: SizedBox(
               height: 52,
               child: ElevatedButton(
-                onPressed: () {
+                onPressed: crop.status != 'active' ? null : () {
                   Navigator.push(
                     context,
                     MaterialPageRoute(

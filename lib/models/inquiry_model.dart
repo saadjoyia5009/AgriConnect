@@ -11,6 +11,7 @@ class InquiryModel {
   final String proposedPrice;
   final String message;
   final String timeAgo;
+  final String deliveryDate;
   final String status;
   final String buyerId;
   final String conversationId;
@@ -31,6 +32,7 @@ class InquiryModel {
     this.proposedPrice = '',
     this.message = '',
     this.timeAgo = '',
+    this.deliveryDate = '',
     this.status = 'Pending',
     this.buyerId = '',
     this.conversationId = '',
@@ -70,6 +72,7 @@ class InquiryModel {
                   '')
               .toString(),
       message: (json['message'] ?? '').toString(),
+      deliveryDate: json['delivery_date']?.toString() ?? '',
       timeAgo: (json['created_at'] ?? json['time_ago'] ?? json['timeAgo'] ?? '')
           .toString(),
       status: (json['status'] ?? 'Pending').toString(),
@@ -104,6 +107,7 @@ class InquiryModel {
       'requested_quantity': requestedQuantity,
       'proposed_price': proposedPrice,
       'message': message,
+      'delivery_date': deliveryDate,
       'time_ago': timeAgo,
       'status': status,
       'buyer_id': buyerId,
@@ -127,6 +131,7 @@ class InquiryModel {
     String? proposedPrice,
     String? message,
     String? timeAgo,
+    String? deliveryDate,
     String? status,
     String? buyerId,
     String? conversationId,
@@ -147,6 +152,7 @@ class InquiryModel {
       proposedPrice: proposedPrice ?? this.proposedPrice,
       message: message ?? this.message,
       timeAgo: timeAgo ?? this.timeAgo,
+      deliveryDate: deliveryDate ?? this.deliveryDate,
       status: status ?? this.status,
       buyerId: buyerId ?? this.buyerId,
       conversationId: conversationId ?? this.conversationId,

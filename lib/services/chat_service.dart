@@ -1,28 +1,18 @@
 import 'dart:convert';
 
-import 'package:http/http.dart' as http;
 
 import '../config/api_config.dart';
-import '../utils/token_storage.dart';
+import 'api_service.dart';
 
 class ChatService {
   // =========================================================
   // COMMON HEADERS
   // =========================================================
 
-  static Future<Map<String, String>> _getHeaders() async {
-    final token = await TokenStorage.getAccessToken();
-
-    if (token == null || token.isEmpty) {
-      throw Exception("Authentication token not found");
-    }
-
-    return {
-      "Content-Type": "application/json",
-      "Accept": "application/json",
-      "Authorization": "Bearer $token",
-    };
-  }
+  static const _headers = {
+    "Content-Type": "application/json",
+    "Accept": "application/json",
+  };
 
   // =========================================================
   // FETCH ALL CONVERSATIONS
@@ -33,7 +23,7 @@ class ChatService {
     final url = Uri.parse("${ApiConfig.baseUrl}/chat/");
 
     try {
-      final response = await http.get(url, headers: await _getHeaders());
+      final response = await ApiService.client.get(url, headers: _headers);
 
       if (response.statusCode == 200) {
         final decoded = jsonDecode(response.body);
@@ -90,9 +80,9 @@ class ChatService {
     final url = Uri.parse("${ApiConfig.baseUrl}/chat/");
 
     try {
-      final response = await http.post(
+      final response = await ApiService.client.post(
         url,
-        headers: await _getHeaders(),
+        headers: _headers,
         body: jsonEncode({"inquiry": inquiryId}),
       );
 
@@ -144,7 +134,7 @@ class ChatService {
     );
 
     try {
-      final response = await http.get(url, headers: await _getHeaders());
+      final response = await ApiService.client.get(url, headers: _headers);
 
       if (response.statusCode == 200) {
         final decoded = jsonDecode(response.body);
@@ -209,9 +199,9 @@ class ChatService {
     );
 
     try {
-      final response = await http.post(
+      final response = await ApiService.client.post(
         url,
-        headers: await _getHeaders(),
+        headers: _headers,
         body: jsonEncode({"text": cleanMessage}),
       );
 
@@ -258,7 +248,7 @@ class ChatService {
     final url = Uri.parse("${ApiConfig.baseUrl}/chat/$conversationId/read/");
 
     try {
-      final response = await http.patch(url, headers: await _getHeaders());
+      final response = await ApiService.client.patch(url, headers: _headers);
 
       if (response.statusCode == 200 || response.statusCode == 204) {
         return;

@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 import '../../models/crop_model.dart';
 import '../../providers/crop_provider.dart';
 import '../../providers/language_provider.dart';
+import '../../services/crop_service.dart';
 import '../../widgets/crop_form/crop_submit_button.dart';
 import '../../widgets/crop_form/edit_crop_form_card.dart';
 
@@ -31,11 +32,11 @@ class _EditCropScreenState extends State<EditCropScreen> {
   XFile? selectedImage;
   Uint8List? selectedImageBytes;
 
-  late String cropId;
   late String selectedCategory;
   late String selectedStatus;
   late String currentImageUrl;
   late String harvestDate;
+  late CropModel originalCrop;
 
   bool _isInitialized = false;
 
@@ -44,42 +45,21 @@ class _EditCropScreenState extends State<EditCropScreen> {
     super.didChangeDependencies();
     if (!_isInitialized) {
       final args = ModalRoute.of(context)?.settings.arguments;
-      if (args is CropModel) {
-        cropId = args.id;
-        cropNameController = TextEditingController(text: args.name);
-        // If quantity has " left", remove it for editing
-        final qText = args.quantity.replaceAll(
-          RegExp(r'\s*left\s*$', caseSensitive: false),
-          '',
-        );
-        quantityController = TextEditingController(text: qText);
-
-        final pText = args.price.replaceAll('\$', '');
-        priceController = TextEditingController(text: pText);
-
-        locationController = TextEditingController(text: args.location);
-        descriptionController = TextEditingController(text: args.description);
-        selectedCategory = args.category;
-        selectedStatus = args.status;
-        currentImageUrl = args.imageUrl;
-        harvestDate = args.harvestDate;
-      } else {
-        // Fallback
-        cropId = "2";
-        cropNameController = TextEditingController(text: "Fresh Red Tomatoes");
-        quantityController = TextEditingController(text: "500");
-        priceController = TextEditingController(text: "1.50");
-        locationController = TextEditingController(text: "Faisalabad, Punjab");
-        descriptionController = TextEditingController(
-          text:
-              "Organic, pesticide-free tomatoes harvested directly from our family farm. Sweet and juicy.",
-        );
-        selectedCategory = "Vegetables";
-        selectedStatus = "Active";
-        currentImageUrl =
-            "https://images.unsplash.com/photo-1592924357228-91a4daadcfea?w=900";
-        harvestDate = "20/06/2026";
+      if (args is! CropModel) {
+        throw StateError('EditCropScreen requires a CropModel route argument.');
       }
+
+      originalCrop = args;
+      cropNameController = TextEditingController(text: args.name);
+      quantityController = TextEditingController(text: args.quantity);
+      priceController = TextEditingController(text: args.price);
+
+      locationController = TextEditingController(text: args.location);
+      descriptionController = TextEditingController(text: args.description);
+      selectedCategory = args.category;
+      selectedStatus = args.status;
+      currentImageUrl = args.imageUrl;
+      harvestDate = args.harvestDate;
       _isInitialized = true;
     }
   }
@@ -102,14 +82,19 @@ class _EditCropScreenState extends State<EditCropScreen> {
 
     if (image == null) return;
 
-    final bytes = await image.readAsBytes();
-
-    if (!mounted) return;
-
-    setState(() {
-      selectedImage = image;
-      selectedImageBytes = bytes;
-    });
+    try {
+      final bytes = await CropService.readCropImage(image);
+      if (!mounted) return;
+      setState(() {
+        selectedImage = image;
+        selectedImageBytes = bytes;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(error.toString().replaceFirst('Exception: ', ''))),
+      );
+    }
   }
 
   Future<void> _saveChanges() async {
@@ -125,24 +110,19 @@ class _EditCropScreenState extends State<EditCropScreen> {
       return;
     }
 
-    final updatedCrop = CropModel(
-      id: cropId,
+    final updatedCrop = originalCrop.copyWith(
       name: cropNameController.text.trim(),
-      imageUrl: currentImageUrl,
       quantity: quantityController.text.trim(),
       price: priceController.text.trim(),
-      unit: "/kg",
       category: selectedCategory,
       status: selectedStatus,
-      isOrganic: true,
-      isReadyToShip: true,
       location: locationController.text.trim(),
       description: descriptionController.text.trim(),
-      harvestDate: harvestDate,
     );
 
     final success = await context.read<CropProvider>().updateCrop(
       updatedCrop,
+      originalCrop: originalCrop,
       imageFile: selectedImage,
       imageBytes: selectedImageBytes,
     );
@@ -154,7 +134,7 @@ class _EditCropScreenState extends State<EditCropScreen> {
         content: Text(
           success
               ? lang.t("cropUpdatedSuccessfully")
-              : lang.t("failedUpdateCrop"),
+              : (context.read<CropProvider>().errorMessage ?? lang.t("failedUpdateCrop")).replaceFirst('Exception: ', ''),
         ),
         backgroundColor: success ? darkGreen : Colors.red,
       ),

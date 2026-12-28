@@ -398,8 +398,9 @@ String inquiryStatusLabel(
     case "accepted":
       return lang.t("active");
     case "history":
-    case "completed":
       return lang.t("history");
+    case "completed":
+      return lang.t("completed");
     default:
       return lang.tDynamic(status);
   }

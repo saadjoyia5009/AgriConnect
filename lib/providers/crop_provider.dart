@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../models/crop_model.dart';
+import '../services/api_service.dart';
 import '../services/crop_service.dart';
 
 class WeatherAlertModel {
@@ -236,6 +237,7 @@ class CropProvider extends ChangeNotifier {
 
   Future<bool> updateCrop(
     CropModel crop, {
+    required CropModel originalCrop,
     XFile? imageFile,
     Uint8List? imageBytes,
   }) async {
@@ -246,6 +248,7 @@ class CropProvider extends ChangeNotifier {
 
       final response = await CropService.updateCrop(
         crop,
+        originalCrop: originalCrop,
         imageFile: imageFile,
         imageBytes: imageBytes,
       );
@@ -288,7 +291,9 @@ class CropProvider extends ChangeNotifier {
 
       return true;
     } catch (error) {
-      errorMessage = 'Failed to delete crop: $error';
+      errorMessage = error is ApiException
+          ? error.message
+          : 'Unable to delete this crop. Please try again.';
 
       return false;
     } finally {

@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 
 import '../models/buyer_inquiry_model.dart';
 import '../models/crop_model.dart';
+import '../models/order_model.dart';
 import '../services/inquiry_service.dart';
 
 class BuyerInquiryProvider extends ChangeNotifier {
   bool _isLoading = false;
+  int _loadVersion = 0;
   bool _isSubmitting = false;
   String? _errorMessage;
 
@@ -46,15 +48,33 @@ class BuyerInquiryProvider extends ChangeNotifier {
     }
   }
 
-  Future<void> fetchBuyerInquiries() async {
-    if (_isLoading) return;
+  Future<void> syncOrder(OrderModel order) async {
+    final index = _inquiries.indexWhere(
+      (item) =>
+          item.id == order.inquiryId &&
+          (item.orderId == null || item.orderId.toString() == order.id),
+    );
+    if (index >= 0 && order.inquiryStatus.isNotEmpty) {
+      _inquiries[index] = _inquiries[index].copyWith(
+        status: order.inquiryStatus,
+        orderId: int.tryParse(order.id),
+      );
+    }
+    await fetchBuyerInquiries();
+  }
+
+  Future<void> fetchBuyerInquiries({bool showLoading = true}) async {
+    final version = ++_loadVersion;
 
     try {
-      _isLoading = true;
+      _isLoading = showLoading;
       _errorMessage = null;
       notifyListeners();
 
-      final response = await InquiryService.fetchInquiries();
+      final response = await InquiryService.fetchInquiries().timeout(
+        const Duration(seconds: 35),
+      );
+      if (version != _loadVersion) return;
 
       final loadedInquiries = response
           .whereType<Map>()
@@ -68,10 +88,13 @@ class BuyerInquiryProvider extends ChangeNotifier {
         ..clear()
         ..addAll(loadedInquiries);
     } catch (error) {
+      if (version != _loadVersion) return;
       _errorMessage = _cleanError(error);
     } finally {
-      _isLoading = false;
-      notifyListeners();
+      if (version == _loadVersion) {
+        _isLoading = false;
+        notifyListeners();
+      }
     }
   }
 
@@ -109,6 +132,7 @@ class BuyerInquiryProvider extends ChangeNotifier {
 
       _inquiries.removeWhere((item) => item.id == inquiry.id);
       _inquiries.insert(0, inquiry);
+      _selectedTab = "Active";
 
       return true;
     } catch (error) {

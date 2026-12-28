@@ -1,18 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../models/crop_model.dart';
+import 'buyer_favorite_feedback.dart';
 import '../../providers/buyer_favorite_provider.dart';
 import '../../providers/language_provider.dart';
 
 class BuyerFavoritesPreview extends StatelessWidget {
   const BuyerFavoritesPreview({
     super.key,
-    required this.crops,
     this.onViewAll,
   });
 
-  final List<CropModel> crops;
   final VoidCallback? onViewAll;
 
   static const Color darkGreen =
@@ -33,12 +31,7 @@ class BuyerFavoritesPreview extends StatelessWidget {
     final favoriteProvider =
     context.watch<BuyerFavoriteProvider>();
 
-    final favorites =
-    crops.where(
-          (crop) =>
-          favoriteProvider
-              .isFavorite(crop.id),
-    ).toList();
+    final favorites = favoriteProvider.allFavorites;
 
     return Container(
       width: double.infinity,
@@ -170,12 +163,14 @@ class BuyerFavoritesPreview extends StatelessWidget {
 
           const SizedBox(height: 14),
 
-          if (favorites.isEmpty)
+          const BuyerFavoriteFeedback(),
+          if (!favoriteProvider.isLoading && favoriteProvider.loadError == null &&
+              favorites.isEmpty)
             _emptyState(
               context,
               lang,
             )
-          else
+          else if (favorites.isNotEmpty && favoriteProvider.loadError == null)
             SizedBox(
               height: 70,
 

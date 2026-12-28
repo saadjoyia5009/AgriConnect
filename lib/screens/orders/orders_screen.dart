@@ -4,7 +4,9 @@ import 'package:provider/provider.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/order_model.dart';
 import '../../providers/auth_provider.dart';
+import '../../providers/language_provider.dart';
 import '../../providers/order_provider.dart';
+import '../../utils/delivery_date.dart';
 import '../../widgets/buyer/buyer_bottom_navbar.dart';
 import '../../widgets/farmer_bottom_navbar.dart';
 import 'order_detail_screen.dart';
@@ -26,6 +28,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
   }
 
   Future<void> _loadOrders() async {
+    if (!mounted) return;
     final provider = context.read<OrderProvider>();
     await provider.fetchOrders();
   }
@@ -47,6 +50,20 @@ class _OrdersScreenState extends State<OrdersScreen> {
         .toList();
   }
 
+  void _onBuyerNavTap(BuildContext context, int index) {
+    const routes = <int, String>{
+      0: '/buyerDashboard',
+      1: '/buyerBrowse',
+      2: '/buyerChats',
+      3: '/buyer-inquiries',
+      4: '/buyerProfile',
+    };
+    final route = routes[index];
+    if (route != null) {
+      Navigator.pushReplacementNamed(context, route);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -59,13 +76,16 @@ class _OrdersScreenState extends State<OrdersScreen> {
       appBar: AppBar(title: Text(l10n.orders)),
       bottomNavigationBar: isFarmer
           ? const FarmerBottomNavbar(currentIndex: 5)
-          : BuyerBottomNavBar(currentIndex: 4, onTap: (_) {}),
+          : BuyerBottomNavBar(
+              currentIndex: 0,
+              onTap: (index) => _onBuyerNavTap(context, index),
+            ),
       body: Consumer<OrderProvider>(
         builder: (context, provider, _) {
           if (provider.isLoading && provider.orders.isEmpty) {
             return Center(child: CircularProgressIndicator(color: accent));
           }
-          if (provider.errorMessage != null && provider.orders.isEmpty) {
+          if (provider.errorMessage != null && !provider.isActionLoading) {
             return _messageState(
               context,
               icon: Icons.error_outline,
@@ -134,12 +154,15 @@ class _OrdersScreenState extends State<OrdersScreen> {
     return Card(
       child: InkWell(
         borderRadius: BorderRadius.circular(12),
-        onTap: () => Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (_) => OrderDetailScreen(orderId: order.id),
-          ),
-        ),
+        onTap: () async {
+          await Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => OrderDetailScreen(orderId: order.id),
+            ),
+          );
+          await _loadOrders();
+        },
         child: Padding(
           padding: const EdgeInsets.all(14),
           child: Row(
@@ -173,6 +196,11 @@ class _OrdersScreenState extends State<OrdersScreen> {
                     Text('${l10n.quantity}: ${order.quantity}'),
                     const SizedBox(height: 4),
                     Text('${l10n.totalPrice}: ${order.totalPrice}'),
+                    const SizedBox(height: 4),
+                    Text(
+                      '${context.watch<LanguageProvider>().t("deliveryDate")}: '
+                      '${formatDeliveryDate(order.deliveryDate)}',
+                    ),
                   ],
                 ),
               ),

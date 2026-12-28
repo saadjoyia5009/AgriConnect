@@ -105,8 +105,8 @@ class _FarmerInquiriesScreenState extends State<FarmerInquiriesScreen> {
 
                               return FarmerInquiryCard(
                                 inquiry: inquiry,
-                                onTap: () {
-                                  Navigator.push(
+                                onTap: () async {
+                                  await Navigator.push(
                                     context,
                                     MaterialPageRoute(
                                       builder: (_) => FarmerInquiryDetailScreen(
@@ -114,6 +114,9 @@ class _FarmerInquiriesScreenState extends State<FarmerInquiriesScreen> {
                                       ),
                                     ),
                                   );
+                                  if (mounted) {
+                                    await provider.fetchFarmerInquiries();
+                                  }
                                 },
                                 onReject: () async {
                                   await provider.rejectInquiry(inquiry.id);

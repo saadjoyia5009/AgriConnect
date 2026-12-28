@@ -163,7 +163,7 @@ class DashboardContent extends StatelessWidget {
                         rainChanceTitle: lang.t("rainChance"),
                         goodConditionsText: lang.t("goodWeatherConditions"),
                         onTap: () {
-                          Navigator.pushNamed(context, "/weatherForecast");
+                          Navigator.pushNamed(context, "/weather");
                         },
                         isUrdu: lang.isUrdu,
                       ),

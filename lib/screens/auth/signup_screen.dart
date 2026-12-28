@@ -9,6 +9,7 @@ import '../../widgets/auth/auth_background.dart';
 import '../../widgets/auth/auth_input_field.dart';
 import '../../widgets/auth/auth_role_dropdown.dart';
 import 'login_screen.dart';
+import 'verify_email_otp_screen.dart';
 
 class SignupScreen extends StatefulWidget {
   const SignupScreen({super.key});
@@ -114,15 +115,15 @@ class _SignupScreenState extends State<SignupScreen> {
       return;
     }
 
-    _showMessage(
-      "Account created successfully. Please login.",
-      backgroundColor: Colors.green,
-    );
-
-    Navigator.pushNamedAndRemoveUntil(
+    if (!authProvider.verificationEmailSent) {
+      _showMessage(
+        'Email delivery failed. Tap Resend to try again.',
+        backgroundColor: Colors.red,
+      );
+    }
+    Navigator.push(
       context,
-      '/login',
-          (route) => false,
+      MaterialPageRoute(builder: (_) => VerifyEmailOtpScreen(email: email)),
     );
   }
 

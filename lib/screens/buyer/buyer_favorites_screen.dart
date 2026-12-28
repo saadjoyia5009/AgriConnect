@@ -7,6 +7,7 @@ import '../../widgets/buyer/buyer_bottom_navbar.dart';
 import '../../widgets/buyer/buyer_app_bar.dart';
 import '../buyer/send_inquiry_screen.dart';
 import '../../widgets/buyer/buyer_favorite_crop_card.dart';
+import '../../widgets/buyer/buyer_favorite_feedback.dart';
 
 class BuyerFavoritesScreen extends StatefulWidget {
   const BuyerFavoritesScreen({super.key});
@@ -40,6 +41,7 @@ class _BuyerFavoritesScreenState extends State<BuyerFavoritesScreen> {
   void initState() {
     super.initState();
     Future.microtask(() {
+      if (!mounted) return;
       context.read<BuyerFavoriteProvider>().fetchFavorites();
     });
   }
@@ -81,7 +83,10 @@ class _BuyerFavoritesScreenState extends State<BuyerFavoritesScreen> {
               return Column(
                 children: [
                   Expanded(
-                    child: SingleChildScrollView(
+                    child: RefreshIndicator(
+                      onRefresh: provider.fetchFavorites,
+                      child: SingleChildScrollView(
+                      physics: const AlwaysScrollableScrollPhysics(),
                       padding: const EdgeInsets.fromLTRB(18, 12, 18, 20),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -96,9 +101,11 @@ class _BuyerFavoritesScreenState extends State<BuyerFavoritesScreen> {
                           const SizedBox(height: 22),
                           _categoryChips(provider),
                           const SizedBox(height: 18),
+                          if (provider.isSubmitting) const BuyerFavoriteFeedback(),
                           _favoriteList(provider),
                         ],
                       ),
+                    ),
                     ),
                   ),
                 ],
@@ -155,11 +162,8 @@ class _BuyerFavoritesScreenState extends State<BuyerFavoritesScreen> {
   }
 
   Widget _favoriteList(BuyerFavoriteProvider provider) {
-    if (provider.isLoading) {
-      return SizedBox(
-        height: 300,
-        child: Center(child: CircularProgressIndicator(color: accentColor)),
-      );
+    if (provider.isLoading || provider.loadError != null) {
+      return const BuyerFavoriteFeedback();
     }
 
     if (provider.favoriteCrops.isEmpty) {
@@ -183,8 +187,9 @@ class _BuyerFavoritesScreenState extends State<BuyerFavoritesScreen> {
 
         return BuyerFavoriteCropCard(
           crop: crop,
-          onRemoveTap: () => provider.removeFavorite(crop.id),
-          onInquireTap: () {
+          onRemoveTap: provider.isBusy ? null
+              : () => updateBuyerFavorite(context, crop, remove: true),
+          onInquireTap: crop.status != 'active' ? null : () {
             Navigator.push(
               context,
               MaterialPageRoute(builder: (_) => SendInquiryScreen(crop: crop)),

@@ -11,6 +11,7 @@ import 'package:provider/provider.dart';
 import '../../models/crop_model.dart';
 import '../../providers/crop_provider.dart';
 import '../../providers/language_provider.dart';
+import '../../services/crop_service.dart';
 import '../../widgets/crop_form/add_crop_form_card.dart';
 import '../../widgets/crop_form/crop_image_picker_box.dart';
 import '../../widgets/crop_form/crop_submit_button.dart';
@@ -83,7 +84,7 @@ class _AddCropScreenState extends State<AddCropScreen> {
 
       if (image == null) return;
 
-      final bytes = await image.readAsBytes();
+      final bytes = await CropService.readCropImage(image);
 
       if (!mounted) return;
 
@@ -100,7 +101,7 @@ class _AddCropScreenState extends State<AddCropScreen> {
             context
                 .read<LanguageProvider>()
                 .t('imageSelectionFailed')
-                .replaceAll('{value}', error.toString()),
+                .replaceAll('{value}', error.toString().replaceFirst('Exception: ', '')),
           ),
           backgroundColor: Colors.red,
         ),
@@ -479,10 +480,9 @@ class _AddCropScreenState extends State<AddCropScreen> {
       id: DateTime.now().millisecondsSinceEpoch.toString(),
       name: cropNameController.text.trim(),
       imageUrl: '',
-      quantity:
-      '${quantityController.text.trim()} $selectedUnit left',
-      price: '\$${priceController.text.trim()}',
-      unit: '/$selectedUnit',
+      quantity: quantityController.text.trim(),
+      price: priceController.text.trim(),
+      unit: selectedUnit,
       category: selectedCategory,
       status: selectedStatus,
       isOrganic: isOrganic,
@@ -529,7 +529,7 @@ class _AddCropScreenState extends State<AddCropScreen> {
         content: Text(
           success
               ? lang.t('cropListedSuccessfully')
-              : lang.t('failedListCrop'),
+              : (context.read<CropProvider>().errorMessage ?? lang.t('failedListCrop')).replaceFirst('Exception: ', ''),
         ),
         backgroundColor:
         success ? darkGreen : Colors.red,

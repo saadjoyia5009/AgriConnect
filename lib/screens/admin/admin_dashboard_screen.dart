@@ -437,6 +437,17 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
             ),
           ],
         ),
+        const SizedBox(height: 14),
+        SizedBox(
+          width: double.infinity,
+          child: _actionCard(
+            context,
+            title: context.watch<LanguageProvider>().t("adminSupport"),
+            icon: Icons.support_agent_rounded,
+            color: accentColor,
+            route: "/adminSupport",
+          ),
+        ),
       ],
     ).animate().fadeIn(
       duration: 500.ms,

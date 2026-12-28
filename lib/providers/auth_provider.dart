@@ -1,11 +1,30 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../services/auth_service.dart';
 import '../services/google_auth_service.dart';
 
 class AuthProvider extends ChangeNotifier {
-  final AuthService _authService = AuthService();
+  AuthProvider({
+    AuthService? authService,
+    this.onSessionExpired,
+    this.onOfflineLogout,
+  }) : _authService = authService ?? AuthService() {
+    _expirySubscription = _authService.sessionExpired.listen(_onSessionExpired);
+    _adminSubscription = _authService.adminDenied.listen((_) {
+      if (!canAccessAdmin) return;
+      _adminAllowed = false;
+      notifyListeners();
+    });
+  }
+
+  final AuthService _authService;
   final GoogleAuthService _googleAuthService = GoogleAuthService();
+  final VoidCallback? onSessionExpired;
+  final VoidCallback? onOfflineLogout;
+  late final StreamSubscription<void> _expirySubscription;
+  late final StreamSubscription<void> _adminSubscription;
 
   bool isPasswordHidden = true;
   bool rememberMe = false;
@@ -13,14 +32,16 @@ class AuthProvider extends ChangeNotifier {
   String? errorMessage;
   bool isGoogleUser = false;
   bool needsRoleSelection = false;
+  bool requiresEmailVerification = false;
+  bool verificationEmailSent = false;
 
   String selectedRole = "Farmer";
 
   String _userName = "";
   String _email = "";
   String _phone = "";
-  String _password = "";
   String _role = "";
+  bool _adminAllowed = false;
   String _location = "";
   String _resetEmail = "";
   String _resetOtp = "";
@@ -30,13 +51,68 @@ class AuthProvider extends ChangeNotifier {
   String get userName => _userName;
   String get email => _email;
   String get phone => _phone;
-  String get password => _password;
   String get role => _role;
+  bool get canAccessAdmin =>
+      _role == 'admin' && _userId != null && _adminAllowed;
   String get location => _location;
   String get resetEmail => _resetEmail;
   String get resetOtp => _resetOtp;
   String? get profileImagePath => _profileImagePath;
   int? get userId => _userId;
+
+  Future<String?> restoreSession() async {
+    final user = await _authService.restoreSession();
+    if (user == null) return null;
+    final role = user['role'];
+    final route = switch (role) {
+      'farmer' => '/farmerDashboard',
+      'buyer' => '/buyerDashboard',
+      'admin' => '/adminDashboard',
+      _ => null,
+    };
+    final id = user['id'];
+    if (route == null || id is! int) {
+      if (user.isNotEmpty) {
+        throw const FormatException('Invalid session response.');
+      }
+      return '/login';
+    }
+
+    _role = role as String;
+    _adminAllowed = user['can_access_admin'] == true;
+    _userId = id;
+    _userName = user['username']?.toString() ?? '';
+    _email = user['email']?.toString() ?? '';
+    _phone = user['phone']?.toString() ?? '';
+    _location = user['address']?.toString() ?? '';
+    _profileImagePath = user['profile_image']?.toString();
+    isGoogleUser = user['google_login'] == true;
+    notifyListeners();
+    return route;
+  }
+
+  void _onSessionExpired(void _) {
+    final wasAuthenticated = _role.isNotEmpty;
+    _clearAuthenticatedUserData();
+    unawaited(_signOutGoogle());
+    notifyListeners();
+    if (wasAuthenticated) onSessionExpired?.call();
+  }
+
+  Future<void> _signOutGoogle() async {
+    try {
+      await _googleAuthService.signOut();
+    } on Exception {
+      // Application credentials are independent of the Google SDK session.
+    }
+  }
+
+  @override
+  void dispose() {
+    _adminSubscription.cancel();
+    _expirySubscription.cancel();
+    super.dispose();
+  }
 
   void togglePasswordVisibility() {
     isPasswordHidden = !isPasswordHidden;
@@ -76,6 +152,7 @@ class AuthProvider extends ChangeNotifier {
   }
 
   Future<bool> login({required String email, required String password}) async {
+    requiresEmailVerification = false;
     isLoading = true;
     errorMessage = null;
     notifyListeners();
@@ -85,13 +162,14 @@ class AuthProvider extends ChangeNotifier {
         email: email.trim().toLowerCase(),
         password: password,
       );
+      requiresEmailVerification = response.requiresEmailVerification;
 
       if (response.success) {
         _userName = (response.username ?? "").trim();
         _email = (response.email ?? email).trim();
         _role = (response.role ?? "").trim().toLowerCase();
-        _password = password;
         _userId = response.userId;
+        _adminAllowed = response.canAccessAdmin;
         isGoogleUser = false;
         needsRoleSelection = false;
 
@@ -145,8 +223,8 @@ class AuthProvider extends ChangeNotifier {
         _phone = (response.phone ?? '').trim();
         _location = (response.address ?? '').trim();
         _role = (response.role ?? '').trim().toLowerCase();
-        _password = '';
         _userId = response.userId;
+        _adminAllowed = response.canAccessAdmin;
         isGoogleUser = true;
         errorMessage = null;
         return true;
@@ -192,6 +270,7 @@ class AuthProvider extends ChangeNotifier {
 
       if (response.success) {
         _clearAuthenticatedUserData();
+        verificationEmailSent = response.verificationEmailSent;
 
         errorMessage = null;
         return true;
@@ -203,6 +282,20 @@ class AuthProvider extends ChangeNotifier {
       errorMessage =
           "Account creation failed. Please check your internet connection.";
       return false;
+    } finally {
+      isLoading = false;
+      notifyListeners();
+    }
+  }
+
+  Future<String> resendEmailOtp(String email) async {
+    isLoading = true;
+    errorMessage = null;
+    notifyListeners();
+    try {
+      final response = await _authService.resendEmailOtp(email);
+      if (!response.success) errorMessage = response.message;
+      return response.message;
     } finally {
       isLoading = false;
       notifyListeners();
@@ -222,7 +315,7 @@ class AuthProvider extends ChangeNotifier {
       return false;
     }
 
-    if (cleanOtp.length != 6) {
+    if (!RegExp(r'^[0-9]{6}$').hasMatch(cleanOtp)) {
       errorMessage = "Please enter a valid 6 digit OTP.";
       notifyListeners();
       return false;
@@ -239,6 +332,7 @@ class AuthProvider extends ChangeNotifier {
       );
 
       if (response.success) {
+        requiresEmailVerification = false;
         errorMessage = null;
         return true;
       }
@@ -383,7 +477,6 @@ class AuthProvider extends ChangeNotifier {
       );
 
       if (response.success) {
-        _password = cleanPassword;
         _resetEmail = "";
         _resetOtp = "";
         errorMessage = null;
@@ -407,8 +500,9 @@ class AuthProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      await _authService.logout();
-      await _googleAuthService.signOut();
+      final revoked = await _authService.logout();
+      await _signOutGoogle();
+      if (!revoked) onOfflineLogout?.call();
     } finally {
       _clearAuthenticatedUserData();
 
@@ -424,10 +518,12 @@ class AuthProvider extends ChangeNotifier {
   }
 
   void _clearAuthenticatedUserData() {
+    _adminAllowed = false;
+    requiresEmailVerification = false;
+    verificationEmailSent = false;
     _userName = "";
     _email = "";
     _phone = "";
-    _password = "";
     _role = "";
     _location = "";
     _profileImagePath = null;
@@ -436,17 +532,33 @@ class AuthProvider extends ChangeNotifier {
     needsRoleSelection = false;
   }
 
-  bool changePassword({
+  bool isChangingPassword = false;
+  String? passwordChangeError;
+
+  Future<bool> changePassword({
     required String currentPassword,
     required String newPassword,
-  }) {
-    if (_password != currentPassword) {
-      return false;
-    }
-
-    _password = newPassword;
+  }) async {
+    if (isChangingPassword) return false;
+    isChangingPassword = true;
+    passwordChangeError = null;
     notifyListeners();
-    return true;
+    try {
+      final response = await _authService.changePassword(
+        currentPassword: currentPassword,
+        newPassword: newPassword,
+      );
+      if (!response.success) {
+        passwordChangeError = response.message;
+        return false;
+      }
+      _clearAuthenticatedUserData();
+      await _signOutGoogle();
+      return true;
+    } finally {
+      isChangingPassword = false;
+      notifyListeners();
+    }
   }
 
   void updateProfile({

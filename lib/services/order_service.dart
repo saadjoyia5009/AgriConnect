@@ -6,23 +6,31 @@ class OrderService {
 
   Future<List<OrderModel>> getOrders({String? status}) async {
     final suffix = status == null || status.isEmpty ? '' : '?status=$status';
-    final response = await ApiService.get('$_endpoint$suffix', auth: true);
+    final response = await ApiService.get(
+      '$_endpoint$suffix',
+      auth: true,
+    ).timeout(const Duration(seconds: 35));
     final items = response is List
         ? response
         : response is Map && response['results'] is List
         ? response['results'] as List
         : response is Map && response['data'] is List
         ? response['data'] as List
-        : const [];
-    return items
-        .whereType<Map>()
-        .map((item) => OrderModel.fromJson(Map<String, dynamic>.from(item)))
-        .toList();
+        : throw Exception('Invalid order list received.');
+    return items.map<OrderModel>((item) {
+      if (item is! Map || item['id'] == null) {
+        throw Exception('Invalid order received.');
+      }
+      return _readOrder(item, item['id'].toString());
+    }).toList();
   }
 
   Future<OrderModel> getOrder(String id) async {
-    final response = await ApiService.get('$_endpoint$id/', auth: true);
-    return OrderModel.fromJson(_dataMap(response));
+    final response = await ApiService.get(
+      '$_endpoint$id/',
+      auth: true,
+    ).timeout(const Duration(seconds: 35));
+    return _readOrder(response, id);
   }
 
   Future<OrderModel> updateStatus({
@@ -34,7 +42,7 @@ class OrderService {
       'status': status,
       'note': note,
     }, auth: true);
-    return OrderModel.fromJson(_dataMap(response));
+    return _readOrder(response, id, expectedStatus: status);
   }
 
   Future<OrderModel> cancelOrder({
@@ -44,7 +52,19 @@ class OrderService {
     final response = await ApiService.post('$_endpoint$id/cancel/', {
       'reason': reason,
     }, auth: true);
-    return OrderModel.fromJson(_dataMap(response));
+    return _readOrder(response, id, expectedStatus: 'cancelled');
+  }
+
+  OrderModel _readOrder(dynamic response, String id, {String? expectedStatus}) {
+    final order = OrderModel.fromJson(_dataMap(response));
+    if (order.id != id ||
+        order.status.isEmpty ||
+        (expectedStatus != null && order.status != expectedStatus) ||
+        (expectedStatus == 'completed' &&
+            (order.inquiryId.isEmpty || order.inquiryStatus != 'completed'))) {
+      throw Exception('Invalid order response received.');
+    }
+    return order;
   }
 
   Map<String, dynamic> _dataMap(dynamic response) {

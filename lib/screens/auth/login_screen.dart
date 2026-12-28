@@ -8,6 +8,7 @@ import '../../widgets/auth/auth_background.dart';
 import '../../widgets/auth/auth_input_field.dart';
 import 'forgot_password_screen.dart';
 import 'signup_screen.dart';
+import 'verify_email_otp_screen.dart';
 
 import '../farmer/farmer_dashboard_screen.dart';
 import '../buyer/buyer_dashboard_screen.dart';
@@ -92,7 +93,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
   Future<void> _login(AuthProvider authProvider, LanguageProvider lang) async {
     final email = emailController.text.trim();
-    final password = passwordController.text.trim();
+    final password = passwordController.text;
 
     if (email.isEmpty || password.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -109,6 +110,10 @@ class _LoginScreenState extends State<LoginScreen> {
     if (!mounted) return;
 
     if (!success) {
+      if (authProvider.requiresEmailVerification) {
+        Navigator.push(context, _animatedRoute(VerifyEmailOtpScreen(email: email)));
+        return;
+      }
       final message =
           authProvider.errorMessage ??
           context.read<LanguageProvider>().t("loginFailed");

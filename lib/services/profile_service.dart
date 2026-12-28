@@ -2,7 +2,6 @@ import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
 
 import '../config/api_config.dart';
-import '../utils/token_storage.dart';
 import 'api_service.dart';
 
 class ProfileService {
@@ -33,15 +32,6 @@ class ProfileService {
     required String address,
     XFile? profileImage,
   }) async {
-    final String? token =
-    await TokenStorage.getAccessToken();
-
-    if (token == null || token.trim().isEmpty) {
-      throw Exception(
-        "Your session has expired. Please login again.",
-      );
-    }
-
     final Uri uri = Uri.parse(
       "${ApiConfig.baseUrl}$_endpoint",
     );
@@ -57,7 +47,6 @@ class ProfileService {
     );
 
     request.headers.addAll({
-      "Authorization": "Bearer ${token.trim()}",
       "Accept": "application/json",
     });
 
@@ -87,7 +76,7 @@ class ProfileService {
     }
 
     final http.StreamedResponse streamedResponse =
-    await request.send();
+    await ApiService.client.send(request);
 
     final http.Response response =
     await http.Response.fromStream(

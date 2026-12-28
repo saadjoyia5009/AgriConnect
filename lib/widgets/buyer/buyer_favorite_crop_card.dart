@@ -5,8 +5,8 @@ import '../../providers/language_provider.dart';
 
 class BuyerFavoriteCropCard extends StatelessWidget {
   final CropModel crop;
-  final VoidCallback onRemoveTap;
-  final VoidCallback onInquireTap;
+  final VoidCallback? onRemoveTap;
+  final VoidCallback? onInquireTap;
 
   const BuyerFavoriteCropCard({
     super.key,

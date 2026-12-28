@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../../providers/auth_provider.dart';
@@ -84,6 +85,19 @@ class _VerifyEmailOtpScreenState extends State<VerifyEmailOtpScreen> {
     }
   }
 
+  Future<void> _resend() async {
+    final auth = context.read<AuthProvider>();
+    final message = await auth.resendEmailOtp(widget.email);
+    if (!mounted) return;
+    if (auth.errorMessage == null) {
+      for (final controller in _controllers) {
+        controller.clear();
+      }
+      _focusNodes.first.requestFocus();
+    }
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+  }
+
   Widget _otpBox(int index, double width) {
     return SizedBox(
       width: width,
@@ -93,6 +107,7 @@ class _VerifyEmailOtpScreenState extends State<VerifyEmailOtpScreen> {
         focusNode: _focusNodes[index],
         textAlign: TextAlign.center,
         keyboardType: TextInputType.number,
+        inputFormatters: [FilteringTextInputFormatter.digitsOnly],
         maxLength: 1,
         style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
         decoration: InputDecoration(
@@ -245,7 +260,10 @@ class _VerifyEmailOtpScreenState extends State<VerifyEmailOtpScreen> {
                 ),
               ),
 
-              const SizedBox(height: 20),
+              TextButton(
+                onPressed: authProvider.isLoading ? null : _resend,
+                child: Text(context.watch<LanguageProvider>().t('resend')),
+              ),
 
               TextButton(
                 onPressed: () {

@@ -15,7 +15,9 @@ class _OnboardingScreenState extends State<OnboardingScreen>
     with TickerProviderStateMixin {
   static const Color darkGreen = Color(0xFF0E5A3C);
   static const int _frameCount = 192;
+  static const int _thirdFrameCount = 120;
   static const Duration _videoDuration = Duration(seconds: 8);
+  static const Duration _thirdVideoDuration = Duration(seconds: 5);
 
   int currentIndex = 0;
   late final AnimationController _frameController;
@@ -27,6 +29,10 @@ class _OnboardingScreenState extends State<OnboardingScreen>
   int _secondFrameIndex = 0;
   bool _secondFramesReady = false;
   bool _didPrepareSecondFrames = false;
+  late final AnimationController _thirdFrameController;
+  int _thirdFrameIndex = 0;
+  bool _thirdFramesReady = false;
+  bool _didPrepareThirdFrames = false;
 
   @override
   void initState() {
@@ -39,6 +45,10 @@ class _OnboardingScreenState extends State<OnboardingScreen>
       vsync: this,
       duration: _videoDuration,
     )..addListener(_advanceSecondFrame);
+    _thirdFrameController = AnimationController(
+      vsync: this,
+      duration: _thirdVideoDuration,
+    )..addListener(_advanceThirdFrame);
   }
 
   @override
@@ -63,6 +73,12 @@ class _OnboardingScreenState extends State<OnboardingScreen>
     _secondFrameController
       ..removeListener(_advanceSecondFrame)
       ..dispose();
+    _thirdFrameController
+      ..removeListener(_advanceThirdFrame)
+      ..dispose();
+    _evictFrameWindow();
+    _evictSecondFrameWindow();
+    _evictThirdFrameWindow();
     super.dispose();
   }
 
@@ -77,6 +93,12 @@ class _OnboardingScreenState extends State<OnboardingScreen>
 
   ImageProvider _secondFrameProvider(int index) =>
       ResizeImage(AssetImage(_secondFramePath(index)), width: _frameCacheWidth);
+
+  String _thirdFramePath(int index) =>
+      'assets/images/onboarding_video3/frame_${(index + 1).toString().padLeft(6, '0')}.jpg';
+
+  ImageProvider _thirdFrameProvider(int index) =>
+      ResizeImage(AssetImage(_thirdFramePath(index)), width: _frameCacheWidth);
 
   Future<void> _prepareFrames() async {
     await _precacheFrameWindow(0);
@@ -140,6 +162,60 @@ class _OnboardingScreenState extends State<OnboardingScreen>
     _secondFrameProvider((nextIndex - 6 + _frameCount) % _frameCount).evict();
   }
 
+  Future<void> _prepareThirdFrames() async {
+    if (_didPrepareThirdFrames) return;
+    _didPrepareThirdFrames = true;
+
+    for (var offset = 0; offset < 4; offset++) {
+      await precacheImage(_thirdFrameProvider(offset), context);
+    }
+    if (!mounted || currentIndex != 2) return;
+
+    setState(() => _thirdFramesReady = true);
+    _thirdFrameController.repeat();
+  }
+
+  void _advanceThirdFrame() {
+    if (!mounted || currentIndex != 2) return;
+
+    final nextIndex =
+        (_thirdFrameController.value * _thirdFrameCount).floor() %
+        _thirdFrameCount;
+    if (nextIndex == _thirdFrameIndex) return;
+
+    setState(() => _thirdFrameIndex = nextIndex);
+    // Precache only the next leading-edge frame entering the 4-frame buffer.
+    precacheImage(
+      _thirdFrameProvider((nextIndex + 4) % _thirdFrameCount),
+      context,
+    );
+    _thirdFrameProvider(
+      (nextIndex - 6 + _thirdFrameCount) % _thirdFrameCount,
+    ).evict();
+  }
+
+  void _evictFrameWindow() {
+    for (var offset = -6; offset <= 4; offset++) {
+      final idx = (_frameIndex + offset + _frameCount) % _frameCount;
+      _frameProvider(idx).evict();
+    }
+  }
+
+  void _evictSecondFrameWindow() {
+    for (var offset = -6; offset <= 4; offset++) {
+      final idx = (_secondFrameIndex + offset + _frameCount) % _frameCount;
+      _secondFrameProvider(idx).evict();
+    }
+  }
+
+  void _evictThirdFrameWindow() {
+    for (var offset = -6; offset <= 4; offset++) {
+      final idx = (_thirdFrameIndex + offset + _thirdFrameCount) %
+          _thirdFrameCount;
+      _thirdFrameProvider(idx).evict();
+    }
+  }
+
   List<_OnboardingItem> _items(LanguageProvider lang) {
     return [
       _OnboardingItem(
@@ -163,6 +239,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
 
   void _next(List<_OnboardingItem> items) {
     if (currentIndex == items.length - 1) {
+      _thirdFrameController.stop();
       Navigator.pushReplacement(
         context,
         PageRouteBuilder(
@@ -187,21 +264,20 @@ class _OnboardingScreenState extends State<OnboardingScreen>
     } else {
       if (currentIndex == 0) {
         _frameController.stop();
+        _evictFrameWindow();
       } else if (currentIndex == 1) {
         _secondFrameController.stop();
+        _evictSecondFrameWindow();
       }
       setState(() {
         currentIndex++;
       });
-      if (currentIndex == 1) _prepareSecondFrames();
+      if (currentIndex == 1) {
+        _prepareSecondFrames();
+      } else if (currentIndex == 2) {
+        _prepareThirdFrames();
+      }
     }
-  }
-
-  Widget _centerLayout(Widget? currentChild, List<Widget> previousChildren) {
-    return Stack(
-      alignment: Alignment.center,
-      children: [...previousChildren, if (currentChild != null) currentChild],
-    );
   }
 
   @override
@@ -218,203 +294,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
         if (currentIndex == 1) {
           return _buildVideoSecondPage(context, constraints, item, items);
         }
-
-        final landscape = constraints.maxWidth > constraints.maxHeight;
-        final sheetMaxHeight =
-            constraints.maxHeight *
-            (landscape
-                ? 0.78
-                : constraints.maxHeight < 620
-                ? 0.62
-                : 0.46);
-        return Stack(
-          children: [
-            AnimatedSwitcher(
-              duration: const Duration(milliseconds: 750),
-              switchInCurve: Curves.easeOutExpo,
-              switchOutCurve: Curves.easeInExpo,
-              layoutBuilder: _centerLayout,
-              transitionBuilder: (child, animation) {
-                final curved = CurvedAnimation(
-                  parent: animation,
-                  curve: Curves.easeOutExpo,
-                );
-
-                return FadeTransition(
-                  opacity: curved,
-                  child: ScaleTransition(
-                    scale: Tween<double>(begin: 0.96, end: 1.0).animate(curved),
-                    child: child,
-                  ),
-                );
-              },
-              child: SizedBox(
-                key: ValueKey(item.image),
-                height: double.infinity,
-                width: double.infinity,
-                child: Image.asset(item.image, fit: BoxFit.cover),
-              ),
-            ),
-            Align(
-              alignment: Alignment.bottomCenter,
-              child: AnimatedSwitcher(
-                duration: const Duration(milliseconds: 650),
-                switchInCurve: Curves.easeOutExpo,
-                switchOutCurve: Curves.easeInCubic,
-                layoutBuilder: _centerLayout,
-                transitionBuilder: (child, animation) {
-                  final curved = CurvedAnimation(
-                    parent: animation,
-                    curve: Curves.easeOutExpo,
-                  );
-
-                  return FadeTransition(
-                    opacity: curved,
-                    child: ScaleTransition(
-                      scale: Tween<double>(
-                        begin: 0.96,
-                        end: 1.0,
-                      ).animate(curved),
-                      child: child,
-                    ),
-                  );
-                },
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(maxHeight: sheetMaxHeight),
-                  child: Container(
-                    key: ValueKey(item.title),
-                    width: double.infinity,
-                    padding: EdgeInsets.fromLTRB(
-                      constraints.maxWidth < 360 ? 16 : 22,
-                      constraints.maxHeight < 620 ? 20 : 32,
-                      constraints.maxWidth < 360 ? 16 : 22,
-                      20,
-                    ),
-                    decoration: const BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.only(
-                        topLeft: Radius.circular(36),
-                        topRight: Radius.circular(36),
-                      ),
-                    ),
-                    child: SingleChildScrollView(
-                      physics: const ClampingScrollPhysics(),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            item.title,
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(
-                              color: darkGreen,
-                              fontSize: 24,
-                              fontWeight: FontWeight.w900,
-                            ),
-                          ),
-                          const SizedBox(height: 10),
-                          Text(
-                            item.subtitle,
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(
-                              color: Color(0xFF333333),
-                              fontSize: 15.5,
-                              height: 1.45,
-                            ),
-                          ),
-                          SizedBox(
-                            height: constraints.maxHeight < 620 ? 16 : 24,
-                          ),
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Row(
-                                children: List.generate(
-                                  items.length,
-                                  (index) => AnimatedContainer(
-                                    duration: const Duration(milliseconds: 350),
-                                    curve: Curves.easeOutCubic,
-                                    margin: const EdgeInsets.only(right: 8),
-                                    width: currentIndex == index ? 30 : 8,
-                                    height: 8,
-                                    decoration: BoxDecoration(
-                                      color: currentIndex == index
-                                          ? darkGreen
-                                          : const Color(0xFFE0E0E0),
-                                      borderRadius: BorderRadius.circular(20),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              AnimatedContainer(
-                                duration: const Duration(milliseconds: 300),
-                                curve: Curves.easeOutCubic,
-                                height: 52,
-                                width: currentIndex == items.length - 1
-                                    ? 145
-                                    : 112,
-                                child: ElevatedButton(
-                                  onPressed: () => _next(items),
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor: darkGreen,
-                                    foregroundColor: Colors.white,
-                                    elevation: 12,
-                                    shadowColor: darkGreen.withValues(
-                                      alpha: 0.35,
-                                    ),
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(28),
-                                    ),
-                                  ),
-                                  child: AnimatedSwitcher(
-                                    duration: const Duration(milliseconds: 250),
-                                    layoutBuilder: _centerLayout,
-                                    child: currentIndex == items.length - 1
-                                        ? Text(
-                                            lang.t("getStarted"),
-                                            key: const ValueKey("start"),
-                                            textAlign: TextAlign.center,
-                                            maxLines: 2,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: const TextStyle(
-                                              fontWeight: FontWeight.w900,
-                                            ),
-                                          )
-                                        : Row(
-                                            key: const ValueKey("next"),
-                                            mainAxisAlignment:
-                                                MainAxisAlignment.center,
-                                            children: [
-                                              Flexible(
-                                                child: Text(
-                                                  lang.t("next"),
-                                                  maxLines: 1,
-                                                  overflow:
-                                                      TextOverflow.ellipsis,
-                                                  style: const TextStyle(
-                                                    fontWeight: FontWeight.w800,
-                                                  ),
-                                                ),
-                                              ),
-                                              const SizedBox(width: 10),
-                                              const Icon(
-                                                Icons.arrow_forward_rounded,
-                                              ),
-                                            ],
-                                          ),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ],
-        );
+        return _buildVideoThirdPage(context, constraints, item, items, lang);
       },
     );
 
@@ -425,7 +305,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
         switchOutCurve: Curves.easeInCubic,
         child: KeyedSubtree(
           key: ValueKey(currentIndex),
-          child: currentIndex <= 1 ? content : SafeArea(child: content),
+          child: content,
         ),
       ),
     );
@@ -517,6 +397,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                           backgroundColor: Colors.white,
                           foregroundColor: darkGreen,
                           elevation: 10,
+                          padding: const EdgeInsets.symmetric(horizontal: 18),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(28),
                           ),
@@ -630,6 +511,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                           backgroundColor: Colors.white,
                           foregroundColor: darkGreen,
                           elevation: 10,
+                          padding: const EdgeInsets.symmetric(horizontal: 18),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(28),
                           ),
@@ -644,6 +526,114 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                             const SizedBox(width: 8),
                             const Icon(Icons.arrow_forward_rounded),
                           ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildVideoThirdPage(
+    BuildContext context,
+    BoxConstraints constraints,
+    _OnboardingItem item,
+    List<_OnboardingItem> items,
+    LanguageProvider lang,
+  ) {
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        Image(
+          image: _thirdFrameProvider(_thirdFramesReady ? _thirdFrameIndex : 0),
+          fit: BoxFit.cover,
+          filterQuality: FilterQuality.medium,
+          gaplessPlayback: true,
+        ),
+        const DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [Color(0x33000000), Color(0x05000000), Color(0xB8000000)],
+              stops: [0, 0.42, 1],
+            ),
+          ),
+        ),
+        SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(24, 28, 24, 24),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Spacer(flex: 5),
+                Text(
+                  item.title,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 34,
+                    height: 1.05,
+                    fontWeight: FontWeight.w900,
+                    shadows: [Shadow(color: Colors.black54, blurRadius: 12)],
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  item.subtitle,
+                  style: const TextStyle(
+                    color: Color(0xFFF6F6F6),
+                    fontSize: 16,
+                    height: 1.45,
+                    fontWeight: FontWeight.w500,
+                    shadows: [Shadow(color: Colors.black54, blurRadius: 10)],
+                  ),
+                ),
+                const Spacer(),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Row(
+                      children: List.generate(
+                        items.length,
+                        (index) => AnimatedContainer(
+                          duration: const Duration(milliseconds: 250),
+                          margin: const EdgeInsets.only(right: 8),
+                          width: index == 2 ? 30 : 8,
+                          height: 8,
+                          decoration: BoxDecoration(
+                            color: index == 2
+                                ? Colors.white
+                                : Colors.white.withValues(alpha: 0.45),
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                        ),
+                      ),
+                    ),
+                    SizedBox(
+                      height: 52,
+                      width: 148,
+                      child: ElevatedButton(
+                        onPressed: () => _next(items),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.white,
+                          foregroundColor: darkGreen,
+                          elevation: 10,
+                          padding: const EdgeInsets.symmetric(horizontal: 18),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(28),
+                          ),
+                        ),
+                        child: Text(
+                          lang.t('getStarted'),
+                          textAlign: TextAlign.center,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontWeight: FontWeight.w900),
                         ),
                       ),
                     ),

@@ -43,13 +43,7 @@ class BuyerBottomNavBar extends StatelessWidget {
 
       elevation: isDark ? 0 : 8,
 
-      onTap: (index) {
-        if (index == 3) {
-          Navigator.pushReplacementNamed(context, '/orders');
-          return;
-        }
-        onTap(index);
-      },
+      onTap: onTap,
 
       items: [
         // ========================================================
@@ -66,19 +60,19 @@ class BuyerBottomNavBar extends StatelessWidget {
         ),
 
         // ========================================================
-        // CENTER INQUIRY
+        // CENTER CHAT
         // ========================================================
         TabItem(
           icon: Icons.chat_bubble_rounded,
-          title: lang.isUrdu ? "استفسار" : "Inquiry",
+          title: lang.isUrdu ? "چیٹ" : "Chat",
         ),
 
         // ========================================================
-        // ORDERS
+        // INQUIRIES
         // ========================================================
         TabItem(
-          icon: Icons.receipt_long_rounded,
-          title: lang.isUrdu ? "آرڈرز" : "Orders",
+          icon: Icons.assignment_rounded,
+          title: lang.t("inquiries"),
         ),
 
         // ========================================================

@@ -1,23 +1,20 @@
 import 'dart:convert';
 import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
 
 import '../config/api_config.dart';
 import '../models/crop_model.dart';
-import '../utils/token_storage.dart';
+import '../utils/crop_amount.dart';
+import 'api_service.dart';
 
 class CropService {
   static Future<Map<String, dynamic>> fetchFarmerDashboardStats() async {
-    final token = await TokenStorage.getAccessToken();
-
-    final response = await http.get(
+    final response = await ApiService.client.get(
       Uri.parse('${ApiConfig.baseUrl}/farmer/dashboard-stats/'),
-      headers: {
-        if (token != null) 'Authorization': 'Bearer $token',
-        'Content-Type': 'application/json',
-      },
+      headers: {'Content-Type': 'application/json'},
     );
 
     if (response.statusCode == 200) {
@@ -39,14 +36,9 @@ class CropService {
   }
 
   static Future<List<dynamic>> fetchFarmerCrops() async {
-    final token = await TokenStorage.getAccessToken();
-
-    final response = await http.get(
+    final response = await ApiService.client.get(
       Uri.parse('${ApiConfig.baseUrl}/crops/'),
-      headers: {
-        if (token != null) 'Authorization': 'Bearer $token',
-        'Content-Type': 'application/json',
-      },
+      headers: {'Content-Type': 'application/json'},
     );
 
     if (response.statusCode == 200) {
@@ -74,14 +66,9 @@ class CropService {
   }
 
   static Future<List<dynamic>> fetchMarketplaceCrops() async {
-    final token = await TokenStorage.getAccessToken();
-
-    final response = await http.get(
+    final response = await ApiService.client.get(
       Uri.parse('${ApiConfig.baseUrl}/crops/marketplace/'),
-      headers: {
-        if (token != null) 'Authorization': 'Bearer $token',
-        'Content-Type': 'application/json',
-      },
+      headers: {'Content-Type': 'application/json'},
     );
 
     if (response.statusCode == 200) {
@@ -113,26 +100,19 @@ class CropService {
     XFile? imageFile,
     Uint8List? imageBytes,
   }) async {
-    final token = await TokenStorage.getAccessToken();
-
-    if (token == null || token.isEmpty) {
-      throw Exception('Access token not found. Please login again.');
-    }
-
+    _validateCrop(crop);
     final request = http.MultipartRequest(
       'POST',
       Uri.parse('${ApiConfig.baseUrl}/crops/'),
     );
 
-    request.headers['Authorization'] = 'Bearer $token';
-
     request.fields.addAll({
       'name': crop.name.trim(),
       'category': _cleanCategory(crop.category),
       'description': crop.description.trim(),
-      'quantity': _cleanNumber(crop.quantity),
+      'quantity': crop.quantity.trim(),
       'unit': _cleanUnit(crop.unit),
-      'price_per_unit': _cleanNumber(crop.price),
+      'price_per_unit': crop.price.trim(),
       'farm_location': crop.location.trim(),
       'estimated_harvest_date': _formatDate(crop.harvestDate),
       'is_organic': crop.isOrganic.toString(),
@@ -151,7 +131,7 @@ class CropService {
     print('Crop fields: ${request.fields}');
     print('Crop image name: ${imageFile?.name}');
 
-    final streamedResponse = await request.send();
+    final streamedResponse = await ApiService.client.send(request);
     final response = await http.Response.fromStream(streamedResponse);
 
     print('Crop add status: ${response.statusCode}');
@@ -167,44 +147,21 @@ class CropService {
       throw Exception('Invalid crop response format.');
     }
 
-    throw Exception(
-      'Crop add failed (${response.statusCode}): '
-      '${response.body}',
-    );
+    throw Exception(_validationError(response));
   }
 
   static Future<Map<String, dynamic>> updateCrop(
     CropModel crop, {
+    required CropModel originalCrop,
     XFile? imageFile,
     Uint8List? imageBytes,
   }) async {
-    final token = await TokenStorage.getAccessToken();
-
-    if (token == null || token.isEmpty) {
-      throw Exception('Access token not found. Please login again.');
-    }
-
     final request = http.MultipartRequest(
       'PATCH',
       Uri.parse('${ApiConfig.baseUrl}/crops/${crop.id}/'),
     );
 
-    request.headers['Authorization'] = 'Bearer $token';
-
-    request.fields.addAll({
-      'name': crop.name.trim(),
-      'category': _cleanCategory(crop.category),
-      'description': crop.description.trim(),
-      'quantity': _cleanNumber(crop.quantity),
-      'unit': _cleanUnit(crop.unit),
-      'price_per_unit': _cleanNumber(crop.price),
-      'farm_location': crop.location.trim(),
-      'estimated_harvest_date': _formatDate(crop.harvestDate),
-      'is_organic': crop.isOrganic.toString(),
-      'is_delivery_available': crop.isReadyToShip.toString(),
-      'is_premium_grade': crop.isPremiumGrade.toString(),
-      'status': _cleanStatus(crop.status),
-    });
+    request.fields.addAll(buildUpdateFields(crop, originalCrop));
 
     await _attachImage(
       request: request,
@@ -212,7 +169,7 @@ class CropService {
       imageBytes: imageBytes,
     );
 
-    final streamedResponse = await request.send();
+    final streamedResponse = await ApiService.client.send(request);
     final response = await http.Response.fromStream(streamedResponse);
 
     if (response.statusCode == 200) {
@@ -225,30 +182,74 @@ class CropService {
       throw Exception('Invalid crop response format.');
     }
 
-    throw Exception(
-      'Crop update failed (${response.statusCode}): '
-      '${response.body}',
-    );
+    throw Exception(_validationError(response));
+  }
+
+  static String _validationError(http.Response response) {
+    try {
+      final data = json.decode(response.body);
+      if (data is Map && data.isNotEmpty) {
+        final value = data.values.first;
+        if (value is List && value.isNotEmpty) return value.first.toString();
+        if (value is String) return value;
+      }
+    } catch (_) {}
+    return 'Unable to save crop. Please check your details and try again.';
   }
 
   static Future<void> deleteCrop(String id) async {
-    final token = await TokenStorage.getAccessToken();
-
-    if (token == null || token.isEmpty) {
-      throw Exception('Access token not found. Please login again.');
-    }
-
-    final response = await http.delete(
+    final response = await ApiService.client.delete(
       Uri.parse('${ApiConfig.baseUrl}/crops/$id/'),
-      headers: {'Authorization': 'Bearer $token'},
     );
 
     if (response.statusCode != 204 && response.statusCode != 200) {
-      throw Exception(
-        'Failed to delete crop (${response.statusCode}): '
-        '${response.body}',
+      throw ApiException(
+        response.statusCode,
+        response.statusCode == 409
+            ? 'This crop cannot be deleted because it has inquiry or order history.'
+            : 'Unable to delete this crop. Please try again.',
       );
     }
+  }
+
+  static const _maxImageBytes = 5 * 1024 * 1024;
+  static const _invalidImage = 'Upload a valid JPEG, PNG, or WebP image.';
+
+  static Future<void> _checkImage(Uint8List bytes) async {
+    if (bytes.length > _maxImageBytes) {
+      throw Exception('Image must be at most 5 MB.');
+    }
+    if (bytes.length < 12) throw Exception(_invalidImage);
+    final header = String.fromCharCodes(bytes, 0, 12);
+    if (!header.startsWith('\xff\xd8\xff') &&
+        !header.startsWith('\x89PNG\r\n\x1a\n') &&
+        !(header.startsWith('RIFF') && header.startsWith('WEBP', 8))) {
+      throw Exception(_invalidImage);
+    }
+    // A matching header alone does not guarantee a readable image.
+    ui.Codec? codec;
+    try {
+      codec = await ui.instantiateImageCodec(
+        bytes,
+        targetWidth: 1,
+        targetHeight: 1,
+      );
+      final frame = await codec.getNextFrame();
+      frame.image.dispose();
+    } catch (_) {
+      throw Exception(_invalidImage);
+    } finally {
+      codec?.dispose();
+    }
+  }
+
+  static Future<Uint8List> readCropImage(XFile image) async {
+    if (await image.length() > _maxImageBytes) {
+      throw Exception('Image must be at most 5 MB.');
+    }
+    final bytes = await image.readAsBytes();
+    await _checkImage(bytes);
+    return bytes;
   }
 
   static Future<void> _attachImage({
@@ -260,11 +261,8 @@ class CropService {
       return;
     }
 
-    final bytes = imageBytes ?? await imageFile.readAsBytes();
-
-    if (bytes.isEmpty) {
-      throw Exception('Selected image is empty.');
-    }
+    final bytes = imageBytes ?? await readCropImage(imageFile);
+    if (imageBytes != null) await _checkImage(bytes);
 
     request.files.add(
       http.MultipartFile.fromBytes('image', bytes, filename: imageFile.name),
@@ -291,14 +289,26 @@ class CropService {
     return 'other';
   }
 
-  static String _cleanNumber(String value) {
-    final cleaned = value.replaceAll(RegExp(r'[^0-9.]'), '');
-
-    if (cleaned.isEmpty) {
-      return '0';
+  static void _validateCrop(CropModel crop) {
+    final price = parseCropAmount(crop.price);
+    final quantity = parseCropAmount(crop.quantity);
+    if (price == null || price <= 0) {
+      throw Exception(
+        'Enter a price from 0.01 to 99999999.99 with up to two decimal places.',
+      );
     }
-
-    return cleaned;
+    if (quantity == null) {
+      throw Exception(
+        'Enter stock from 0 to 99999999.99 with up to two decimal places.',
+      );
+    }
+    final status = _cleanStatus(crop.status);
+    if (status == 'active' && quantity == 0) {
+      throw Exception('Active crops must have positive stock.');
+    }
+    if (status == 'sold_out' && quantity != 0) {
+      throw Exception('Sold-out crops must have zero stock.');
+    }
   }
 
   static String _cleanUnit(String value) {
@@ -342,10 +352,72 @@ class CropService {
       return 'sold_out';
     }
 
-    if (value == 'draft') {
-      return 'draft';
+    if (value == 'draft' || value == 'active') return value;
+    throw Exception('Select a valid crop status.');
+  }
+
+  /// Builds the partial-update payload accepted by the crop PATCH endpoint.
+  ///
+  /// Equivalent decimals (for example, 10 and 10.00) must not overwrite
+  /// stock or price that may have changed since the form was opened.
+  static Map<String, String> buildUpdateFields(
+    CropModel crop,
+    CropModel originalCrop,
+  ) {
+    _validateCrop(crop);
+    final fields = <String, String>{};
+
+    void addIfChanged(String key, String value, String originalValue) {
+      if (value != originalValue) {
+        fields[key] = value;
+      }
     }
 
-    return 'active';
+    addIfChanged('name', crop.name.trim(), originalCrop.name.trim());
+    addIfChanged(
+      'category',
+      _cleanCategory(crop.category),
+      _cleanCategory(originalCrop.category),
+    );
+    addIfChanged(
+      'description',
+      crop.description.trim(),
+      originalCrop.description.trim(),
+    );
+    if (parseCropAmount(crop.quantity) !=
+        parseCropAmount(originalCrop.quantity)) {
+      fields['quantity'] = crop.quantity.trim();
+    }
+    addIfChanged('unit', _cleanUnit(crop.unit), _cleanUnit(originalCrop.unit));
+    if (parseCropAmount(crop.price) != parseCropAmount(originalCrop.price)) {
+      fields['price_per_unit'] = crop.price.trim();
+    }
+    addIfChanged(
+      'farm_location',
+      crop.location.trim(),
+      originalCrop.location.trim(),
+    );
+    addIfChanged(
+      'estimated_harvest_date',
+      _formatDate(crop.harvestDate),
+      _formatDate(originalCrop.harvestDate),
+    );
+    addIfChanged(
+      'status',
+      _cleanStatus(crop.status),
+      _cleanStatus(originalCrop.status),
+    );
+
+    if (crop.isOrganic != originalCrop.isOrganic) {
+      fields['is_organic'] = crop.isOrganic.toString();
+    }
+    if (crop.isReadyToShip != originalCrop.isReadyToShip) {
+      fields['is_delivery_available'] = crop.isReadyToShip.toString();
+    }
+    if (crop.isPremiumGrade != originalCrop.isPremiumGrade) {
+      fields['is_premium_grade'] = crop.isPremiumGrade.toString();
+    }
+
+    return fields;
   }
 }

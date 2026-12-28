@@ -1,4 +1,3 @@
-import '../utils/token_storage.dart';
 import 'api_service.dart';
 
 class AuthResponse {
@@ -11,6 +10,9 @@ class AuthResponse {
   final String? phone;
   final String? address;
   final bool needsRole;
+  final bool canAccessAdmin;
+  final bool requiresEmailVerification;
+  final bool verificationEmailSent;
 
   AuthResponse({
     required this.success,
@@ -22,6 +24,9 @@ class AuthResponse {
     this.phone,
     this.address,
     this.needsRole = false,
+    this.canAccessAdmin = false,
+    this.requiresEmailVerification = false,
+    this.verificationEmailSent = false,
   });
 }
 
@@ -43,7 +48,7 @@ class AuthService {
       if (tokensData is Map &&
           tokensData["access"] != null &&
           tokensData["refresh"] != null) {
-        await TokenStorage.saveTokens(
+        await ApiService.client.saveSession(
           tokensData["access"].toString(),
           tokensData["refresh"].toString(),
         );
@@ -64,7 +69,14 @@ class AuthService {
         username: userData["username"]?.toString(),
         email: userData["email"]?.toString() ?? cleanEmail,
         role: userData["role"]?.toString(),
+        canAccessAdmin: userData['can_access_admin'] == true,
         userId: parsedUserId,
+      );
+    } on ApiException catch (error) {
+      return AuthResponse(
+        success: false,
+        message: error.message,
+        requiresEmailVerification: error.requiresEmailVerification,
       );
     } catch (e) {
       return AuthResponse(success: false, message: _cleanErrorMessage(e));
@@ -91,7 +103,7 @@ class AuthService {
       if (tokensData is Map &&
           tokensData["access"] != null &&
           tokensData["refresh"] != null) {
-        await TokenStorage.saveTokens(
+        await ApiService.client.saveSession(
           tokensData["access"].toString(),
           tokensData["refresh"].toString(),
         );
@@ -110,6 +122,7 @@ class AuthService {
         username: userData["username"]?.toString(),
         email: userData["email"]?.toString(),
         role: userData["role"]?.toString(),
+        canAccessAdmin: userData['can_access_admin'] == true,
         userId: int.tryParse(userData["id"]?.toString() ?? ""),
         phone: userData["phone"]?.toString(),
         address: userData["address"]?.toString(),
@@ -139,7 +152,7 @@ class AuthService {
        * Signup se pehle purane tokens clear karna useful hai,
        * taa ke previous user ki session accidentally active na rahe.
        */
-      await TokenStorage.clearTokens();
+      await ApiService.client.clearSession();
 
       final response = await ApiService.post("/register/", {
         "username": cleanUsername,
@@ -151,6 +164,12 @@ class AuthService {
         "address": cleanAddress,
       });
 
+      if (response is! Map || response['requires_email_verification'] != true) {
+        return AuthResponse(
+          success: false,
+          message: 'Email verification is unavailable. Please try again later.',
+        );
+      }
       final dynamic rawData = response["data"];
       final Map<String, dynamic> data = rawData is Map
           ? Map<String, dynamic>.from(rawData)
@@ -158,16 +177,22 @@ class AuthService {
 
       return AuthResponse(
         success: true,
-        message:
-            response["message"]?.toString() ??
-            "Account created successfully. Please login.",
+        message: 'Please verify your email before signing in.',
+        requiresEmailVerification: true,
+        verificationEmailSent: response['verification_email_sent'] == true,
         username: data["username"]?.toString() ?? cleanUsername,
         email: data["email"]?.toString() ?? cleanEmail,
         role: data["role"]?.toString() ?? cleanRole,
         userId: int.tryParse(data["id"]?.toString() ?? ""),
       );
-    } catch (e) {
-      return AuthResponse(success: false, message: _cleanErrorMessage(e));
+    } on ApiException catch (error) {
+      return AuthResponse(success: false, message: error.message);
+    } catch (_) {
+      return AuthResponse(
+        success: false,
+        message: 'Could not confirm account creation. Check your connection and try again. '
+            'If your email is now unavailable, try logging in to continue verification.',
+      );
     }
   }
 
@@ -179,19 +204,42 @@ class AuthService {
       final cleanEmail = email.trim().toLowerCase();
       final cleanOtp = otp.trim();
 
-      final response = await ApiService.post("/verify-email-otp/", {
+      await ApiService.post("/verify-email-otp/", {
         "email": cleanEmail,
         "otp": cleanOtp,
       });
 
       return AuthResponse(
         success: true,
-        message:
-            response["message"]?.toString() ?? "Email verified successfully",
+        message: 'Email verified successfully.',
         email: cleanEmail,
       );
-    } catch (e) {
-      return AuthResponse(success: false, message: _cleanErrorMessage(e));
+    } on ApiException catch (error) {
+      return AuthResponse(
+        success: false,
+        message: error.statusCode == 429
+            ? 'Too many attempts. Please try again later.'
+            : 'Invalid or expired verification code.',
+      );
+    } catch (_) {
+      return AuthResponse(success: false, message: 'Unable to verify your email. Please retry.');
+    }
+  }
+
+  Future<AuthResponse> resendEmailOtp(String email) async {
+    try {
+      await ApiService.post('/resend-email-otp/', {'email': email.trim().toLowerCase()});
+      return AuthResponse(
+        success: true,
+        message: 'If verification is pending, check your email for a new code.',
+      );
+    } catch (error) {
+      return AuthResponse(
+        success: false,
+        message: error is ApiException && error.statusCode == 429
+            ? 'Too many requests. Please try again later.'
+            : 'Unable to request another code. Please try again.',
+      );
     }
   }
 
@@ -199,19 +247,17 @@ class AuthService {
     try {
       final cleanEmail = email.trim().toLowerCase();
 
-      final response = await ApiService.post("/forgot-password/", {
+      await ApiService.post("/forgot-password/", {
         "email": cleanEmail,
       });
 
       return AuthResponse(
         success: true,
-        message: response["otp"] != null
-            ? "OTP: ${response["otp"]}"
-            : response["message"]?.toString() ?? "OTP sent successfully",
+        message: "If an eligible account exists, a reset code will be sent.",
         email: cleanEmail,
       );
     } catch (e) {
-      return AuthResponse(success: false, message: _cleanErrorMessage(e));
+      return AuthResponse(success: false, message: "Unable to request a reset code. Please try again later.");
     }
   }
 
@@ -223,18 +269,18 @@ class AuthService {
       final cleanEmail = email.trim().toLowerCase();
       final cleanOtp = otp.trim();
 
-      final response = await ApiService.post("/verify-reset-otp/", {
+      await ApiService.post("/verify-reset-otp/", {
         "email": cleanEmail,
         "otp": cleanOtp,
       });
 
       return AuthResponse(
         success: true,
-        message: response["message"]?.toString() ?? "OTP verified successfully",
+        message: "OTP verified successfully",
         email: cleanEmail,
       );
     } catch (e) {
-      return AuthResponse(success: false, message: _cleanErrorMessage(e));
+      return AuthResponse(success: false, message: "Unable to verify the code. Check it and try again later.");
     }
   }
 
@@ -248,7 +294,7 @@ class AuthService {
       final cleanEmail = email.trim().toLowerCase();
       final cleanOtp = otp.trim();
 
-      final response = await ApiService.post("/reset-password/", {
+      await ApiService.post("/reset-password/", {
         "email": cleanEmail,
         "otp": cleanOtp,
         "new_password": newPassword,
@@ -257,17 +303,62 @@ class AuthService {
 
       return AuthResponse(
         success: true,
-        message:
-            response["message"]?.toString() ?? "Password reset successfully",
+        message: "Password reset successfully",
         email: cleanEmail,
       );
     } catch (e) {
-      return AuthResponse(success: false, message: _cleanErrorMessage(e));
+      return AuthResponse(success: false, message: "Unable to reset the password. Check your details and try again later.");
     }
   }
 
-  Future<void> logout() async {
-    await TokenStorage.clearTokens();
+  Stream<void> get sessionExpired => ApiService.client.expired;
+  Stream<void> get adminDenied => ApiService.client.adminDenied;
+
+  Future<Map<String, dynamic>?> restoreSession() async {
+    if (!await ApiService.client.hasSession()) return null;
+    try {
+      final response = await ApiService.get('/session/', auth: true)
+          .timeout(const Duration(seconds: 35));
+      // Only explicit authentication failures should return the login sentinel.
+      if (response is! Map<String, dynamic> || response.isEmpty) {
+        throw const FormatException('Invalid session response.');
+      }
+      return response;
+    } on ApiException catch (error) {
+      if (error.statusCode == 403) {
+        await ApiService.client.expireSession();
+        if (error.adminAccessDenied) rethrow;
+      } else if (error.statusCode != 401) {
+        rethrow;
+      }
+      return {};
+    }
+  }
+
+  Future<bool> logout() => ApiService.client.logout();
+
+  Future<AuthResponse> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    try {
+      await ApiService.post('/change-password/', {
+        'current_password': currentPassword,
+        'new_password': newPassword,
+      }, auth: true).timeout(const Duration(seconds: 35));
+      await ApiService.client.clearSession();
+      return AuthResponse(
+        success: true,
+        message: 'Password changed successfully. Please sign in again.',
+      );
+    } on ApiException catch (error) {
+      return AuthResponse(success: false, message: error.message);
+    } catch (_) {
+      return AuthResponse(
+        success: false,
+        message: 'Could not confirm the password change. Check your connection. If the request reached the server, sign in with your new password.',
+      );
+    }
   }
 
   String _cleanErrorMessage(Object error) {

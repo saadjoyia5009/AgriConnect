@@ -8,6 +8,7 @@ import '../../core/responsive/responsive_layout.dart';
 import '../../providers/crop_provider.dart';
 import '../../providers/language_provider.dart';
 import '../../providers/buyer_favorite_provider.dart';
+import '../../widgets/buyer/buyer_favorite_feedback.dart';
 
 import '../../widgets/buyer/buyer_bottom_navbar.dart';
 import '../../widgets/buyer/buyer_crop_card.dart';
@@ -66,6 +67,8 @@ class _BuyerDashboardScreenState
     super.initState();
 
     Future.microtask(() {
+      if (!mounted) return;
+      context.read<BuyerFavoriteProvider>().fetchFavorites();
       context
           .read<CropProvider>()
           .fetchMarketplaceCrops();
@@ -249,9 +252,6 @@ class _BuyerDashboardScreenState
                       // ==================================================
 
                       BuyerFavoritesPreview(
-                        crops:
-                        provider.recommendedCrops,
-
                         onViewAll: () {
                           Navigator.pushReplacementNamed(
                             context,
@@ -380,6 +380,22 @@ class _BuyerDashboardScreenState
 
         const SizedBox(
           width: 10,
+        ),
+
+        // ----------------------------------------------------------
+        // ORDERS
+        // ----------------------------------------------------------
+
+        _roundHeaderButton(
+          icon: Icons.receipt_long_outlined,
+          onTap: () => Navigator.pushNamed(
+            context,
+            '/orders',
+          ),
+        ),
+
+        const SizedBox(
+          width: 8,
         ),
 
         // ----------------------------------------------------------
@@ -844,13 +860,8 @@ class _BuyerDashboardScreenState
             onAddTap: () {},
 
             // Existing favorite logic
-            onFavoriteTap:
-                () async {
-              await favoriteProvider
-                  .toggleFavorite(
-                crop,
-              );
-            },
+            onFavoriteTap: favoriteProvider.canToggle(crop)
+                ? () => updateBuyerFavorite(context, crop) : null,
           );
         },
       );

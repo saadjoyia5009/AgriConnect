@@ -1,7 +1,9 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../../providers/auth_provider.dart';
 import '../../providers/language_provider.dart';
+import '../../services/api_service.dart';
 import '../language/language_selection_screen.dart';
 
 class SplashScreen extends StatefulWidget {
@@ -16,6 +18,7 @@ class _SplashScreenState extends State<SplashScreen>
   late AnimationController _controller;
   late Animation<double> _fadeAnimation;
   late Animation<double> _scaleAnimation;
+  Timer? _onboardingDelay;
 
   @override
   void initState() {
@@ -35,18 +38,51 @@ class _SplashScreenState extends State<SplashScreen>
 
     _controller.forward();
 
-    Timer(const Duration(seconds: 4), () {
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(
-          builder: (context) => const LanguageSelectionScreen(),
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _restoreSession();
+    });
+  }
+
+  Future<void> _restoreSession() async {
+    try {
+      final route = await context.read<AuthProvider>().restoreSession();
+      if (!mounted) return;
+      if (route != null) {
+        Navigator.pushReplacementNamed(context, route);
+        return;
+      }
+      _onboardingDelay = Timer(const Duration(seconds: 4), () {
+        if (!mounted) return;
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (_) => const LanguageSelectionScreen()),
+        );
+      });
+    } on Exception catch (error) {
+      if (!mounted) return;
+      if (error is ApiException && error.adminAccessDenied) {
+        final lang = context.read<LanguageProvider>();
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(lang.t('adminAccessDenied'))),
+        );
+        Navigator.pushReplacementNamed(context, '/login');
+        return;
+      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: const Text(
+            'Could not restore your session. Check your connection.',
+          ),
+          duration: const Duration(days: 1),
+          action: SnackBarAction(label: 'Retry', onPressed: _restoreSession),
         ),
       );
-    });
+    }
   }
 
   @override
   void dispose() {
+    _onboardingDelay?.cancel();
     _controller.dispose();
     super.dispose();
   }

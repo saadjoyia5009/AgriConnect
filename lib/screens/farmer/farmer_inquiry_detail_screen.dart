@@ -5,7 +5,9 @@ import '../../models/inquiry_model.dart';
 import '../../providers/inquiry_provider.dart';
 import '../../providers/crop_provider.dart' show CropProvider;
 import '../../providers/language_provider.dart';
+import '../../providers/order_provider.dart';
 import '../../providers/auth_provider.dart';
+import '../../utils/delivery_date.dart';
 import '../../widgets/farmer_inquiry_detail/farmer_inquiry_detail_header.dart';
 import '../../widgets/farmer_inquiry_detail/farmer_inquiry_buyer_card.dart';
 import '../../widgets/farmer_inquiry_detail/farmer_inquiry_crop_card.dart';
@@ -47,6 +49,7 @@ class FarmerInquiryDetailScreen extends StatelessWidget {
 
     final bool isPending = inquiry.status.toLowerCase() == "pending";
     final bool isAccepted = inquiry.status.toLowerCase() == "accepted";
+    final isCompleted = inquiry.status.toLowerCase() == "completed";
 
     return Scaffold(
       backgroundColor: isDark
@@ -69,6 +72,10 @@ class FarmerInquiryDetailScreen extends StatelessWidget {
                     FarmerInquiryBuyerCard(inquiry: inquiry),
                     const SizedBox(height: 18),
                     FarmerInquiryCropCard(inquiry: inquiry),
+                    const SizedBox(height: 12),
+                    Text(
+                      '${lang.t("deliveryDate")}: ${formatDeliveryDate(inquiry.deliveryDate)}',
+                    ),
                     const SizedBox(height: 26),
                     FarmerInquiryMessageSection(
                       message: inquiry.message,
@@ -89,28 +96,34 @@ class FarmerInquiryDetailScreen extends StatelessWidget {
                         backgroundColor: darkGreen,
                         textColor: Colors.white,
                         onTap: () async {
+                          if (provider.isActionLoading) return;
                           final orderId = await provider.acceptInquiry(
                             inquiry.id,
                           );
 
                           if (!context.mounted) return;
 
-                          if (provider.errorMessage != null) return;
+                          if (orderId == null) {
+                            _showSnack(
+                              context,
+                              provider.errorMessage ??
+                                  InquiryProvider.acceptanceUnconfirmedMessage,
+                            );
+                            return;
+                          }
 
-                          await provider.fetchFarmerInquiries();
-
-                          if (!context.mounted) return;
-
-                          await context
-                              .read<CropProvider>()
-                              .fetchFarmerDashboard();
+                          await Future.wait([
+                            provider.fetchFarmerInquiries(),
+                            context.read<OrderProvider>().fetchOrders(),
+                            context.read<CropProvider>().fetchFarmerDashboard(),
+                          ]);
 
                           if (!context.mounted) return;
 
                           Navigator.pushReplacementNamed(
                             context,
-                            orderId == null ? '/orders' : '/order-detail',
-                            arguments: orderId?.toString(),
+                            '/order-detail',
+                            arguments: orderId.toString(),
                           );
                         },
                       ),
@@ -126,15 +139,18 @@ class FarmerInquiryDetailScreen extends StatelessWidget {
                             ? Colors.white24
                             : const Color(0xff49c982),
                         onTap: () async {
+                          if (provider.isActionLoading) return;
                           await provider.rejectInquiry(inquiry.id);
 
                           if (!context.mounted) return;
 
-                          if (provider.errorMessage == null) {
-                            await context
-                                .read<CropProvider>()
-                                .fetchFarmerDashboard();
+                          if (provider.errorMessage != null) {
+                            _showSnack(context, provider.errorMessage!);
+                            return;
                           }
+                          await context
+                              .read<CropProvider>()
+                              .fetchFarmerDashboard();
 
                           if (!context.mounted) return;
 
@@ -146,17 +162,25 @@ class FarmerInquiryDetailScreen extends StatelessWidget {
                       const SizedBox(height: 12),
                     ],
 
-                    if (isAccepted) ...[
+                    if (isAccepted ||
+                        (isCompleted && inquiry.orderId != null)) ...[
                       FarmerInquiryActionButton(
                         title: lang.t("viewOrder"),
                         icon: Icons.receipt_long_outlined,
                         backgroundColor: darkGreen,
                         textColor: Colors.white,
-                        onTap: () => Navigator.pushNamed(
-                          context,
-                          inquiry.orderId == null ? '/orders' : '/order-detail',
-                          arguments: inquiry.orderId?.toString(),
-                        ),
+                        onTap: () async {
+                          await Navigator.pushNamed(
+                            context,
+                            inquiry.orderId == null
+                                ? '/orders'
+                                : '/order-detail',
+                            arguments: inquiry.orderId?.toString(),
+                          );
+                          if (context.mounted) {
+                            await provider.fetchFarmerInquiries();
+                          }
+                        },
                       ),
                       const SizedBox(height: 10),
                     ],
@@ -175,7 +199,7 @@ class FarmerInquiryDetailScreen extends StatelessWidget {
                       borderColor: isPending
                           ? (isDark ? Colors.white12 : const Color(0xffdce7df))
                           : darkGreen,
-                      onTap: () {
+                      onTap: () async {
                         if (inquiry.status.toLowerCase() == "accepted") {
                           final currentUserId =
                               context.read<AuthProvider>().userId?.toString() ??
@@ -191,7 +215,7 @@ class FarmerInquiryDetailScreen extends StatelessWidget {
                             return;
                           }
 
-                          Navigator.push(
+                          await Navigator.push(
                             context,
                             MaterialPageRoute(
                               builder: (_) => ChatDetailScreen(
@@ -209,6 +233,9 @@ class FarmerInquiryDetailScreen extends StatelessWidget {
                               ),
                             ),
                           );
+                          if (context.mounted) {
+                            await provider.fetchFarmerInquiries();
+                          }
                         } else {
                           _showSnack(
                             context,

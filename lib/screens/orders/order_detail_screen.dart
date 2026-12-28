@@ -5,7 +5,9 @@ import '../../l10n/app_localizations.dart';
 import '../../models/order_model.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/crop_provider.dart';
+import '../../providers/language_provider.dart';
 import '../../providers/order_provider.dart';
+import '../../utils/delivery_date.dart';
 
 class OrderDetailScreen extends StatefulWidget {
   final String orderId;
@@ -27,6 +29,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
   }
 
   Future<void> _loadOrder() async {
+    if (!_loading && context.read<OrderProvider>().isActionLoading) return;
     setState(() => _loading = true);
     final order = await context.read<OrderProvider>().fetchOrder(
       widget.orderId,
@@ -141,6 +144,11 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
             _row(l10n.quantity, order.quantity),
             const Divider(),
             _row(l10n.totalPrice, order.totalPrice),
+            const Divider(),
+            _row(
+              context.watch<LanguageProvider>().t('deliveryDate'),
+              formatDeliveryDate(order.deliveryDate),
+            ),
           ],
         ),
       ),
@@ -150,8 +158,8 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
   Widget _row(String label, String value) => Row(
     children: [
       Text(label),
-      const Spacer(),
-      Flexible(
+      const SizedBox(width: 12),
+      Expanded(
         child: Text(
           value,
           textAlign: TextAlign.end,
@@ -225,6 +233,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     AppLocalizations l10n,
   ) {
     final role = context.watch<AuthProvider>().role.toLowerCase();
+    final busy = context.watch<OrderProvider>().isActionLoading;
     final status = order.status.toLowerCase();
     String? action;
     String? nextStatus;
@@ -249,8 +258,9 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
             if (action != null)
               Expanded(
                 child: ElevatedButton(
-                  onPressed: () =>
-                      _confirmStatus(order, nextStatus!, action!, l10n),
+                  onPressed: busy
+                      ? null
+                      : () => _confirmStatus(order, nextStatus!, action!, l10n),
                   child: Text(action),
                 ),
               ),
@@ -258,7 +268,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
             if (canCancel)
               Expanded(
                 child: OutlinedButton(
-                  onPressed: () => _cancel(order, l10n),
+                  onPressed: busy ? null : () => _cancel(order, l10n),
                   child: Text(l10n.cancelOrder),
                 ),
               ),
@@ -292,26 +302,21 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
       ),
     );
     if (confirmed != true || !mounted) return;
-    final success = await context.read<OrderProvider>().updateStatus(
+    final updated = await context.read<OrderProvider>().updateStatus(
       order.id,
       status,
     );
-    if (!mounted) return;
-    _showResult(success, l10n);
-    if (success) {
-      await _refreshFarmerDashboardStats();
-      await _loadOrder();
-    }
+    if (mounted) await _showResult(updated, l10n);
   }
 
   Future<void> _cancel(OrderModel order, AppLocalizations l10n) async {
-    final controller = TextEditingController();
+    var input = '';
     final reason = await showDialog<String>(
       context: context,
       builder: (context) => AlertDialog(
         title: Text(l10n.cancelOrder),
         content: TextField(
-          controller: controller,
+          onChanged: (value) => input = value,
           maxLines: 3,
           decoration: InputDecoration(labelText: l10n.cancelReason),
         ),
@@ -321,7 +326,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
             child: Text(l10n.no),
           ),
           TextButton(
-            onPressed: () => Navigator.pop(context, controller.text.trim()),
+            onPressed: () => Navigator.pop(context, input.trim()),
             child: Text(l10n.confirm),
           ),
         ],
@@ -346,36 +351,28 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
       ),
     );
     if (confirmed != true || !mounted) return;
-    final success = await context.read<OrderProvider>().cancelOrder(
+    final updated = await context.read<OrderProvider>().cancelOrder(
       order.id,
       reason,
     );
-    if (!mounted) return;
-    _showResult(success, l10n);
-    if (success) {
-      await _refreshFarmerDashboardStats();
-      await _loadOrder();
-    }
+    if (mounted) await _showResult(updated, l10n);
   }
 
-  Future<void> _refreshFarmerDashboardStats() async {
-    final role = context.read<AuthProvider>().role.trim().toLowerCase();
-
-    if (role == 'farmer') {
-      await context.read<CropProvider>().fetchFarmerDashboard();
-    }
-  }
-
-  void _showResult(bool success, AppLocalizations l10n) {
+  Future<void> _showResult(OrderModel? updated, AppLocalizations l10n) async {
     final provider = context.read<OrderProvider>();
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          success
+          updated != null
               ? l10n.orderUpdated
               : (provider.errorMessage ?? l10n.orderActionFailed),
         ),
       ),
     );
+    if (updated == null) return;
+    setState(() => _order = updated);
+    if (context.read<AuthProvider>().role == 'farmer') {
+      await context.read<CropProvider>().fetchFarmerDashboard();
+    }
   }
 }
