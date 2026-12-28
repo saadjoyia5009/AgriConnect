@@ -43,7 +43,8 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
     AuthProvider authProvider,
     LanguageProvider lang,
   ) async {
-    final email = emailController.text.trim();
+    if (authProvider.isLoading) return;
+    final email = emailController.text.trim().toLowerCase();
 
     if (email.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -74,7 +75,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(lang.t("resetInstructionsSent")),
-        backgroundColor: Colors.green,
+        backgroundColor: Colors.blueGrey,
       ),
     );
 

@@ -45,6 +45,14 @@ class BuyerFavoriteCropCard extends StatelessWidget {
                   height: 165,
                   width: double.infinity,
                   fit: BoxFit.cover,
+                  errorBuilder: (_, __, ___) => SizedBox(
+                    height: 165,
+                    width: double.infinity,
+                    child: Icon(
+                      Icons.image_not_supported_outlined,
+                      color: isDark ? Colors.white60 : darkGreen,
+                    ),
+                  ),
                 ),
                 Positioned(
                   right: 10,
@@ -79,7 +87,9 @@ class BuyerFavoriteCropCard extends StatelessWidget {
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Text(
-                      crop.isOrganic
+                      crop.status == 'sold_out'
+                          ? lang.t("soldOut")
+                          : crop.isOrganic
                           ? lang.t("organic")
                           : lang.t("bulkAvailable"),
                       style: TextStyle(

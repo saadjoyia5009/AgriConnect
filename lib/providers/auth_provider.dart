@@ -152,6 +152,7 @@ class AuthProvider extends ChangeNotifier {
   }
 
   Future<bool> login({required String email, required String password}) async {
+    if (isLoading) return false;
     requiresEmailVerification = false;
     isLoading = true;
     errorMessage = null;
@@ -198,6 +199,7 @@ class AuthProvider extends ChangeNotifier {
   }
 
   Future<bool> loginWithGoogle({String? role}) async {
+    if (isLoading) return false;
     isLoading = true;
     errorMessage = null;
     needsRoleSelection = false;
@@ -248,6 +250,7 @@ class AuthProvider extends ChangeNotifier {
     required String password,
     required String address,
   }) async {
+    if (isLoading) return false;
     final cleanName = name.trim();
     final cleanEmail = email.trim().toLowerCase();
     final cleanPhone = phone.trim();
@@ -350,10 +353,11 @@ class AuthProvider extends ChangeNotifier {
   }
 
   Future<bool> forgotPassword({required String email}) async {
+    if (isLoading) return false;
     final cleanEmail = email.trim().toLowerCase();
 
-    if (cleanEmail.isEmpty) {
-      errorMessage = "Please enter your email.";
+    if (!RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(cleanEmail)) {
+      errorMessage = "Please enter a valid email address.";
       notifyListeners();
       return false;
     }

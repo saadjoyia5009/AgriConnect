@@ -92,10 +92,12 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   Future<void> _login(AuthProvider authProvider, LanguageProvider lang) async {
+    if (authProvider.isLoading) return;
     final email = emailController.text.trim();
     final password = passwordController.text;
 
     if (email.isEmpty || password.isEmpty) {
+      ScaffoldMessenger.of(context).clearSnackBars();
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(lang.t("enterEmailPassword")),
@@ -118,6 +120,7 @@ class _LoginScreenState extends State<LoginScreen> {
           authProvider.errorMessage ??
           context.read<LanguageProvider>().t("loginFailed");
 
+      ScaffoldMessenger.of(context).clearSnackBars();
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(message), backgroundColor: Colors.red),
       );
@@ -129,6 +132,7 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   Future<void> _loginWithGoogle(AuthProvider authProvider) async {
+    if (authProvider.isLoading) return;
     var success = await authProvider.loginWithGoogle();
 
     if (!mounted) return;
@@ -147,6 +151,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
     final message = authProvider.errorMessage;
     if (message != null && message.isNotEmpty) {
+      ScaffoldMessenger.of(context).clearSnackBars();
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(message), backgroundColor: Colors.red),
       );

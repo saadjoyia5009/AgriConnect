@@ -85,27 +85,30 @@ class _BuyerFavoritesScreenState extends State<BuyerFavoritesScreen> {
                   Expanded(
                     child: RefreshIndicator(
                       onRefresh: provider.fetchFavorites,
-                      child: SingleChildScrollView(
-                      physics: const AlwaysScrollableScrollPhysics(),
-                      padding: const EdgeInsets.fromLTRB(18, 12, 18, 20),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            lang.t("favoriteCropsSubtitle"),
-                            style: TextStyle(
-                              fontSize: 13,
-                              color: secondaryText,
-                            ),
+                      child: SizedBox.expand(
+                        child: SingleChildScrollView(
+                          physics: const AlwaysScrollableScrollPhysics(),
+                          padding: const EdgeInsets.fromLTRB(18, 12, 18, 20),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                lang.t("favoriteCropsSubtitle"),
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  color: secondaryText,
+                                ),
+                              ),
+                              const SizedBox(height: 22),
+                              _categoryChips(provider),
+                              const SizedBox(height: 18),
+                              if (provider.isSubmitting)
+                                const BuyerFavoriteFeedback(),
+                              _favoriteList(provider),
+                            ],
                           ),
-                          const SizedBox(height: 22),
-                          _categoryChips(provider),
-                          const SizedBox(height: 18),
-                          if (provider.isSubmitting) const BuyerFavoriteFeedback(),
-                          _favoriteList(provider),
-                        ],
+                        ),
                       ),
-                    ),
                     ),
                   ),
                 ],
@@ -187,14 +190,19 @@ class _BuyerFavoritesScreenState extends State<BuyerFavoritesScreen> {
 
         return BuyerFavoriteCropCard(
           crop: crop,
-          onRemoveTap: provider.isBusy ? null
+          onRemoveTap: provider.isBusy
+              ? null
               : () => updateBuyerFavorite(context, crop, remove: true),
-          onInquireTap: crop.status != 'active' ? null : () {
-            Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => SendInquiryScreen(crop: crop)),
-            );
-          },
+          onInquireTap: crop.status != 'active'
+              ? null
+              : () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => SendInquiryScreen(crop: crop),
+                    ),
+                  );
+                },
         );
       },
     );

@@ -70,26 +70,17 @@ class ApiService {
       return data;
     }
 
-    String message = "Something went wrong";
-
-    if (data is Map) {
-      if (data["message"] != null) {
-        message = data["message"].toString();
-      } else if (data["detail"] != null) {
-        message = data["detail"].toString();
-      } else if (data["error"] != null) {
-        message = data["error"].toString();
-      } else if (data.isNotEmpty) {
-        final firstValue = data.values.first;
-
-        if (firstValue is List && firstValue.isNotEmpty) {
-          message = firstValue.first.toString();
-        } else {
-          message = firstValue.toString();
-        }
-      }
-    } else if (data != null) {
-      message = data.toString();
+    final retrySeconds = int.tryParse(response.headers['retry-after'] ?? '');
+    final String message;
+    if (response.statusCode == 429) {
+      // Render can reject requests before Django and return plain text/HTML.
+      // Never retry authentication automatically or invent a retry countdown.
+      final reason = data is Map ? _errorMessage(data) : 'Too many requests.';
+      message = retrySeconds != null && retrySeconds > 0
+          ? '$reason Please try again in $retrySeconds seconds.'
+          : '$reason Please wait a few minutes and try again.';
+    } else {
+      message = _errorMessage(data);
     }
 
     throw ApiException(
@@ -106,6 +97,64 @@ class ApiService {
           data['requires_email_verification'] == true,
     );
   }
+
+  static String _errorMessage(dynamic data) {
+    if (data is Map) {
+      for (final key in ['message', 'detail', 'error']) {
+        final values = _validationMessages(data[key]);
+        if (values.isNotEmpty) return values.join('\n');
+      }
+      final entries = data.entries.where(
+        (entry) =>
+            entry.value is String || entry.value is List || entry.value is Map,
+      );
+      final messages = <String>[];
+      for (final entry in entries) {
+        final values = _validationMessages(entry.value);
+        // Keep existing single-field responses compatible. Label multiple
+        // fields so identical errors such as "required" remain actionable.
+        final label = entries.length > 1 && entry.key != 'non_field_errors'
+            ? '${_fieldLabel(entry.key.toString())}: '
+            : '';
+        messages.addAll(values.map((value) => '$label$value'));
+      }
+      if (messages.isNotEmpty) return messages.join('\n');
+    } else if (data is List) {
+      final messages = _validationMessages(data);
+      if (messages.isNotEmpty) return messages.join('\n');
+    } else if (data is String &&
+        data.trim().isNotEmpty &&
+        !data.contains('<') &&
+        data.length < 500) {
+      return data;
+    }
+    return 'Unable to complete the request. Please try again later.';
+  }
+
+  static List<String> _validationMessages(dynamic value) {
+    if (value is String) return [value];
+    if (value is List) return value.expand(_validationMessages).toList();
+    if (value is Map) {
+      return value.entries
+          .expand(
+            (entry) => _validationMessages(entry.value).map(
+              (message) => '${_fieldLabel(entry.key.toString())}: $message',
+            ),
+          )
+          .toList();
+    }
+    return [];
+  }
+
+  static String _fieldLabel(String field) => switch (field) {
+    'username' => 'Name',
+    'password2' => 'Password confirmation',
+    'non_field_errors' => 'Validation',
+    _ =>
+      field.isEmpty
+          ? 'Field'
+          : '${field[0].toUpperCase()}${field.substring(1).replaceAll('_', ' ')}',
+  };
 }
 
 class ApiException implements Exception {

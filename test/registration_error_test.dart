@@ -40,6 +40,31 @@ void main() {
       ),
       duplicateMessage,
     ),
+    'multiple validation fields': (
+      () async => http.Response(
+        jsonEncode({
+          'email': ['Enter a valid email address.'],
+          'password': [
+            'This password is too common.',
+            'This password is too short.',
+          ],
+        }),
+        400,
+      ),
+      'Email: Enter a valid email address.\nPassword: This password is too common.\nPassword: This password is too short.',
+    ),
+    'Render rate limit': (
+      () async => http.Response('Too Many Requests', 429),
+      'Too many requests. Please wait a few minutes and try again.',
+    ),
+    'Django retry-after': (
+      () async => http.Response(
+        '{"detail":"Request was throttled."}',
+        429,
+        headers: {'retry-after': '60'},
+      ),
+      'Request was throttled. Please try again in 60 seconds.',
+    ),
     'registration conflict': (
       () async => http.Response(
         jsonEncode({
@@ -104,7 +129,7 @@ void main() {
         await tester.enterText(fields.at(0), 'Test Farmer');
         await tester.enterText(fields.at(1), ' Existing@Example.com ');
         await tester.enterText(fields.at(2), '12345');
-        await tester.enterText(fields.at(3), 'sample-password');
+        await tester.enterText(fields.at(3), '  sample-password  ');
         await tester.tap(find.byIcon(Icons.location_city));
         await tester.pumpAndSettle();
         await tester.tap(find.byIcon(Icons.location_on_outlined).first);
@@ -122,6 +147,8 @@ void main() {
         expect(await ApiService.client.hasSession(), isFalse);
         expect(bodies, hasLength(1));
         expect(bodies.first['email'], 'existing@example.com');
+        expect(bodies.first['password'], '  sample-password  ');
+        expect(bodies.first['password2'], '  sample-password  ');
         expect(
           tester.widget<ElevatedButton>(find.byType(ElevatedButton)).onPressed,
           isNotNull,
@@ -129,6 +156,8 @@ void main() {
 
         // Correct only the email. Preserve the rest of the form on failure.
         await tester.enterText(fields.at(1), ' Corrected@Example.com ');
+        // Invoke twice before a rebuild disables the button.
+        await tester.tap(find.byType(ElevatedButton));
         await tester.tap(find.byType(ElevatedButton));
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 100));

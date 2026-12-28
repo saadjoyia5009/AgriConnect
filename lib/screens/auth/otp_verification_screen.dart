@@ -39,6 +39,7 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
 
   Future<void> _verifyOtp() async {
     final authProvider = context.read<AuthProvider>();
+    if (authProvider.isLoading) return;
 
     final success = await authProvider.verifyOtp(otp: otp);
 
@@ -59,6 +60,32 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
         ),
       );
     }
+  }
+
+  Future<void> _resendOtp() async {
+    final auth = context.read<AuthProvider>();
+    if (auth.isLoading) return;
+    final requested = await auth.forgotPassword(email: widget.email);
+    if (!mounted) return;
+    if (requested) {
+      for (final controller in _controllers) {
+        controller.clear();
+      }
+      _focusNodes.first.requestFocus();
+    }
+    final lang = context.read<LanguageProvider>();
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.clearSnackBars();
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(
+          requested
+              ? lang.t('resetInstructionsSent')
+              : auth.errorMessage ?? lang.t('resetRequestFailed'),
+        ),
+        backgroundColor: requested ? Colors.blueGrey : Colors.red,
+      ),
+    );
   }
 
   Widget _otpBox(int index, double width) {
@@ -149,7 +176,9 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
                     ),
                     SizedBox(height: 8),
                     Text(
-                      context.watch<LanguageProvider>().t("otpSixDigitEmail"),
+                      context.watch<LanguageProvider>().t(
+                        "resetCodeInstructions",
+                      ),
                       textAlign: TextAlign.center,
                       style: TextStyle(color: Colors.white70, fontSize: 15),
                     ),
@@ -192,7 +221,7 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
               const SizedBox(height: 24),
 
               Text(
-                context.watch<LanguageProvider>().t("codeExpires"),
+                context.watch<LanguageProvider>().t("resetCodeExpiry"),
                 style: TextStyle(color: Colors.grey, fontSize: 14),
               ),
 
@@ -225,7 +254,7 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
               const SizedBox(height: 20),
 
               TextButton(
-                onPressed: () {},
+                onPressed: authProvider.isLoading ? null : _resendOtp,
                 child: Text(
                   context.watch<LanguageProvider>().t("resendOtpPrompt"),
                   style: TextStyle(

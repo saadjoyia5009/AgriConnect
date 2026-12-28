@@ -78,8 +78,11 @@ class AuthService {
         message: error.message,
         requiresEmailVerification: error.requiresEmailVerification,
       );
-    } catch (e) {
-      return AuthResponse(success: false, message: _cleanErrorMessage(e));
+    } catch (_) {
+      return AuthResponse(
+        success: false,
+        message: 'Unable to log in. Check your connection and try again.',
+      );
     }
   }
 
@@ -127,8 +130,13 @@ class AuthService {
         phone: userData["phone"]?.toString(),
         address: userData["address"]?.toString(),
       );
-    } catch (e) {
-      return AuthResponse(success: false, message: _cleanErrorMessage(e));
+    } on ApiException catch (error) {
+      return AuthResponse(success: false, message: error.message);
+    } catch (_) {
+      return AuthResponse(
+        success: false,
+        message: 'Google login failed. Check your connection and try again.',
+      );
     }
   }
 
@@ -253,10 +261,17 @@ class AuthService {
 
       return AuthResponse(
         success: true,
-        message: "If an eligible account exists, a reset code will be sent.",
+        message: "Reset request received. If a code arrives, enter it to continue.",
         email: cleanEmail,
       );
-    } catch (e) {
+    } on ApiException catch (error) {
+      return AuthResponse(
+        success: false,
+        message: error.statusCode == 429
+            ? 'Too many reset attempts. Please try again later.'
+            : 'Unable to request a reset code. Please try again later.',
+      );
+    } catch (_) {
       return AuthResponse(success: false, message: "Unable to request a reset code. Please try again later.");
     }
   }
@@ -361,7 +376,4 @@ class AuthService {
     }
   }
 
-  String _cleanErrorMessage(Object error) {
-    return error.toString().replaceFirst("Exception:", "").trim();
-  }
 }

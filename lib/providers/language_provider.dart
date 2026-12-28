@@ -70,7 +70,7 @@ class LanguageProvider extends ChangeNotifier {
         'pleaseEnterEmail': 'Please enter your email',
         'resetRequestFailed': 'Reset request failed. Please try again.',
         'resetInstructionsSent':
-            'Password reset instructions sent successfully.',
+            'Reset request received. If a code arrives, enter it to continue.',
         'sendResetLink': 'Send Reset Link',
         'onboardingEmpoweringFarmersTitle': 'Empowering Farmers',
         'onboardingEmpoweringFarmersSubtitle':
@@ -442,6 +442,8 @@ class LanguageProvider extends ChangeNotifier {
         'invalidOtp': 'Invalid OTP',
         'otpSixDigitEmail': 'Enter the 6-digit code sent to your email',
         'codeExpires': 'Code will expire in 02:45',
+        'resetCodeInstructions': 'If you receive a reset email, enter its 6-digit code below. Check spam or request another code if needed.',
+        'resetCodeExpiry': 'Reset codes expire 10 minutes after they are issued.',
         'verifyCode': 'Verify Code',
         'didNotReceiveCode': "Didn't receive the code?",
         'resend': 'Resend',
@@ -606,7 +608,7 @@ class LanguageProvider extends ChangeNotifier {
         'resetRequestFailed':
             'ری سیٹ کی درخواست ناکام ہو گئی۔ دوبارہ کوشش کریں۔',
         'resetInstructionsSent':
-            'پاس ورڈ ری سیٹ کی ہدایات کامیابی سے بھیج دی گئیں۔',
+            'ری سیٹ کی درخواست موصول ہو گئی۔ کوڈ ملنے پر اسے درج کریں۔',
         'sendResetLink': 'ری سیٹ لنک بھیجیں',
         'onboardingEmpoweringFarmersTitle': 'کسانوں کو بااختیار بنائیں',
         'onboardingEmpoweringFarmersSubtitle':
@@ -979,6 +981,8 @@ class LanguageProvider extends ChangeNotifier {
         'invalidOtp': 'غلط او ٹی پی',
         'otpSixDigitEmail': 'ای میل پر بھیجا گیا 6 ہندسوں کا کوڈ درج کریں',
         'codeExpires': 'کوڈ 02:45 میں ختم ہوگا',
+        'resetCodeInstructions': 'ری سیٹ کی ای میل ملنے پر اس کا 6 ہندسوں کا کوڈ درج کریں۔ ضرورت ہو تو اسپیم دیکھیں یا نیا کوڈ طلب کریں۔',
+        'resetCodeExpiry': 'ری سیٹ کوڈ جاری ہونے کے 10 منٹ بعد ختم ہو جاتا ہے۔',
         'verifyCode': 'کوڈ کی تصدیق کریں',
         'didNotReceiveCode': 'کوڈ موصول نہیں ہوا؟',
         'resend': 'دوبارہ بھیجیں',

@@ -2,11 +2,16 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:agriconnect/models/crop_model.dart';
+import 'package:agriconnect/app.dart';
+import 'package:agriconnect/config/app_theme.dart';
+import 'package:agriconnect/screens/buyer/buyer_dashboard_screen.dart';
 import 'package:agriconnect/providers/auth_provider.dart';
 import 'package:agriconnect/providers/buyer_favorite_provider.dart';
+import 'package:agriconnect/providers/crop_provider.dart';
 import 'package:agriconnect/providers/language_provider.dart';
 import 'package:agriconnect/screens/buyer/buyer_crop_detail_screen.dart';
 import 'package:agriconnect/screens/buyer/buyer_favorites_screen.dart';
+import 'package:agriconnect/screens/buyer/buyer_browse_screen.dart';
 import 'package:agriconnect/services/api_service.dart';
 import 'package:agriconnect/services/session_client.dart';
 import 'package:agriconnect/widgets/buyer/buyer_favorite_crop_card.dart';
@@ -268,7 +273,7 @@ void main() {
     BuyerFavoriteProvider favorites,
     Widget screen,
   ) async {
-    tester.view.physicalSize = const Size(480, 1000);
+    tester.view.physicalSize = const Size(800, 1000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
@@ -276,12 +281,95 @@ void main() {
       MultiProvider(
         providers: [
           ChangeNotifierProvider.value(value: favorites),
+          ChangeNotifierProvider(create: (_) => CropProvider()),
           ChangeNotifierProvider(create: (_) => LanguageProvider()),
         ],
-        child: MaterialApp(home: screen),
+        child: MaterialApp(theme: AppTheme.lightTheme, home: screen),
       ),
     );
   }
+
+  testWidgets(
+    'dashboard and saved list restore the same favourites after app restart',
+    (tester) async {
+      final saved = [favorite(11, status: 'sold_out')];
+      install((request) async {
+        switch (request.url.path) {
+          case '/api/session/':
+            return reply({'id': 4, 'role': 'buyer'});
+          case '/api/crops/marketplace/':
+            return reply([favorite(3)['crop']]);
+          case endpoint:
+            if (request.method == 'POST') {
+              expect(jsonDecode(request.body), {'crop_id': 3});
+              saved.add(favorite(3));
+              return reply(saved.last, 201);
+            }
+            return page(saved);
+          default:
+            fail('Unexpected request ${request.url.path}');
+        }
+      });
+      for (var launch = 0; launch < 2; launch++) {
+        await tester.pumpWidget(const AgriConnectApp());
+        await tester.pumpAndSettle();
+        final provider = tester
+            .element(find.byType(BuyerDashboardScreen))
+            .read<BuyerFavoriteProvider>();
+        if (launch == 0) {
+          final heart = find.byIcon(Icons.favorite_border_rounded);
+          await tester.ensureVisible(heart);
+          await tester.pumpAndSettle();
+          await tester.tap(heart);
+          await tester.pumpAndSettle();
+        }
+        expect(provider.allFavorites, hasLength(2));
+        expect(provider.isFavorite('11'), isTrue);
+        expect(provider.isFavorite('3'), isTrue);
+        final viewAll = find.descendant(
+          of: find.byType(BuyerFavoritesPreview),
+          matching: find.text('View All'),
+        );
+        await tester.ensureVisible(viewAll);
+        await tester.pumpAndSettle();
+        await tester.tap(viewAll);
+        await tester.pumpAndSettle();
+        expect(find.byType(BuyerFavoritesScreen), findsOneWidget);
+        expect(find.byType(BuyerFavoriteCropCard), findsNWidgets(2));
+        await tester.pumpWidget(const SizedBox());
+        await tester.pump(const Duration(seconds: 1));
+      }
+    },
+  );
+
+  testWidgets('browse heart saves through the API and updates shared state', (
+    tester,
+  ) async {
+    install((request) async {
+      if (request.url.path == '/api/crops/marketplace/') {
+        return reply([favorite(3)['crop']]);
+      }
+      expect(request.url.path, endpoint);
+      if (request.method == 'POST') {
+        expect(jsonDecode(request.body), {'crop_id': 3});
+        return reply(favorite(3), 201);
+      }
+      return page([]);
+    });
+    final provider = BuyerFavoriteProvider();
+    await show(tester, provider, const BuyerBrowseScreen());
+    await tester.pumpAndSettle();
+    final heart = find.byIcon(Icons.favorite_border_rounded);
+    await tester.ensureVisible(heart);
+    await tester.pumpAndSettle();
+    await tester.tap(heart);
+    await tester.pumpAndSettle();
+    expect(provider.isFavorite('3'), isTrue);
+    expect(find.byIcon(Icons.favorite_border_rounded), findsNothing);
+    expect(requests.where((request) => request.method == 'POST'), hasLength(1));
+    await tester.pumpWidget(const SizedBox());
+    provider.dispose();
+  });
 
   testWidgets('both detail hearts reflect confirmed add/remove and failure', (
     tester,
@@ -337,6 +425,7 @@ void main() {
       await tester.tap(find.text('Retry'));
       await tester.pumpAndSettle();
       expect(find.byType(BuyerFavoriteCropCard), findsOneWidget);
+      expect(find.text('Sold Out'), findsOneWidget);
       expect(
         tester.widget<ElevatedButton>(find.byType(ElevatedButton)).onPressed,
         isNull,

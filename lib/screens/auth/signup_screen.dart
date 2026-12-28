@@ -69,10 +69,11 @@ class _SignupScreenState extends State<SignupScreen> {
       AuthProvider authProvider,
       LanguageProvider lang,
       ) async {
+    if (authProvider.isLoading) return;
     final name = nameController.text.trim();
     final email = emailController.text.trim().toLowerCase();
     final phone = phoneController.text.trim();
-    final password = passwordController.text.trim();
+    final password = passwordController.text;
 
     final address = enterLocationManually
         ? locationController.text.trim()
@@ -133,9 +134,16 @@ class _SignupScreenState extends State<SignupScreen> {
       }) {
     if (!mounted) return;
 
+    ScaffoldMessenger.of(context).clearSnackBars();
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(message),
+        content: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.sizeOf(context).height * 0.3,
+          ),
+          child: SingleChildScrollView(child: Text(message)),
+        ),
+        duration: Duration(seconds: message.contains('\n') ? 10 : 4),
         backgroundColor: backgroundColor,
       ),
     );

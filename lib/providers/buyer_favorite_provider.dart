@@ -89,8 +89,9 @@ class BuyerFavoriteProvider extends ChangeNotifier {
     if (!canToggle(crop)) return false;
     final generation = _generation;
     if (!hasLoaded || loadError != null) await fetchFavorites();
-    if (generation != _generation || !hasLoaded || loadError != null)
+    if (generation != _generation || !hasLoaded || loadError != null) {
       return false;
+    }
     return _change(crop.id, remove: isFavorite(crop.id));
   }
 
