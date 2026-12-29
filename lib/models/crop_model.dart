@@ -1,5 +1,11 @@
+import 'review_model.dart';
+
 class CropModel {
   final String id;
+  final double? avgRating;
+  final int ratingCount;
+
+  RatingSummary get ratingSummary => RatingSummary(average: avgRating, count: ratingCount);
 
   final String farmerId;
   final String farmerName;
@@ -20,6 +26,8 @@ class CropModel {
 
   CropModel({
     required this.id,
+    this.avgRating,
+    this.ratingCount = 0,
     this.farmerId = '',
     this.farmerName = '',
     required this.name,
@@ -38,7 +46,10 @@ class CropModel {
   });
 
   factory CropModel.fromJson(Map<String, dynamic> json) {
+    final summary = RatingSummary.fromJson(json);
     return CropModel(
+      avgRating: summary.average,
+      ratingCount: summary.count,
       id: json["id"]?.toString() ?? "",
 
       farmerId:
@@ -139,6 +150,8 @@ class CropModel {
   }) {
     return CropModel(
       id: id ?? this.id,
+      avgRating: avgRating,
+      ratingCount: ratingCount,
       farmerId: farmerId ?? this.farmerId,
       farmerName: farmerName ?? this.farmerName,
       name: name ?? this.name,

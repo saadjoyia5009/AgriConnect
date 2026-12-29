@@ -5,7 +5,11 @@ import 'package:provider/provider.dart';
 import '../../core/responsive/app_breakpoints.dart';
 import '../../core/responsive/responsive_layout.dart';
 
-import '../../providers/crop_provider.dart';
+import '../../providers/marketplace_provider.dart';
+import '../../models/marketplace_query.dart';
+import '../../widgets/marketplace/marketplace_filter_sheet.dart';
+import '../../widgets/marketplace/marketplace_labels.dart';
+import '../../widgets/marketplace/marketplace_states.dart';
 import '../../providers/language_provider.dart';
 import '../../providers/buyer_favorite_provider.dart';
 import '../../widgets/buyer/buyer_favorite_feedback.dart';
@@ -45,6 +49,27 @@ class _BuyerDashboardScreenState
   static const Color darkBackground =
   Color(0xff0B1410);
 
+  final _marketplace = MarketplaceProvider();
+  final _searchController = TextEditingController();
+
+  @override
+  void dispose() {
+    _marketplace.dispose();
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  void _openBrowse([String? category]) {
+    Navigator.pushReplacementNamed(context, '/buyerBrowse',
+      arguments: MarketplaceQuery(filters: {if (category != null) 'category': category.toLowerCase()}));
+  }
+
+  Future<void> _filters(LanguageProvider lang) async {
+    final query = await showMarketplaceFilters(context, _marketplace.query, lang);
+    if (!mounted || query == null) return;
+    Navigator.pushReplacementNamed(context, '/buyerBrowse', arguments: query);
+  }
+
   bool get isDark =>
       Theme.of(context).brightness ==
           Brightness.dark;
@@ -69,9 +94,7 @@ class _BuyerDashboardScreenState
     Future.microtask(() {
       if (!mounted) return;
       context.read<BuyerFavoriteProvider>().fetchFavorites();
-      context
-          .read<CropProvider>()
-          .fetchMarketplaceCrops();
+      _marketplace.refresh();
     });
   }
 
@@ -129,12 +152,10 @@ class _BuyerDashboardScreenState
           child: SafeArea(
             bottom: false,
 
-            child: Consumer<CropProvider>(
-              builder: (
-                  context,
-                  provider,
-                  _,
-                  ) {
+            child: AnimatedBuilder(
+              animation: _marketplace,
+              builder: (context, _) {
+                final provider = _marketplace;
                 return SingleChildScrollView(
                   physics:
                   const BouncingScrollPhysics(),
@@ -175,7 +196,9 @@ class _BuyerDashboardScreenState
                           "searchCropsSellers",
                         ),
                         onChanged:
-                        provider.searchCrops,
+                        provider.search,
+                        controller: _searchController,
+                        onFilterTap: () => _filters(lang),
                       ),
 
                       const SizedBox(
@@ -188,7 +211,7 @@ class _BuyerDashboardScreenState
 
                       BuyerPromoCarousel(
                         onBrowseTap: () {
-                          provider.clearFilters();
+                          _openBrowse();
                         },
                       ),
 
@@ -230,6 +253,7 @@ class _BuyerDashboardScreenState
                           Navigator.pushReplacementNamed(
                             context,
                             '/buyerBrowse',
+                            arguments: provider.query,
                           );
                         },
                       ),
@@ -242,6 +266,7 @@ class _BuyerDashboardScreenState
                         provider,
                         lang,
                       ),
+                      MarketplaceLoadMore(provider: provider, lang: lang),
 
                       const SizedBox(
                         height: 26,
@@ -611,7 +636,7 @@ class _BuyerDashboardScreenState
   // ============================================================
 
   Widget _categoryList(
-      CropProvider provider,
+      MarketplaceProvider provider,
       LanguageProvider lang,
       ) {
     return SizedBox(
@@ -629,7 +654,7 @@ class _BuyerDashboardScreenState
                   : "All Crops",
               subtitle: "",
               icon: Icons.eco_rounded,
-              onTap: provider.clearFilters,
+              onTap: () => _openBrowse(),
             ),
           ),
 
@@ -643,7 +668,7 @@ class _BuyerDashboardScreenState
               subtitle: "",
               icon: Icons.local_florist_rounded,
               onTap: () {
-                provider.filterByCategory(
+                _openBrowse(
                   "Vegetables",
                 );
               },
@@ -660,7 +685,7 @@ class _BuyerDashboardScreenState
               subtitle: "",
               icon: Icons.apple_rounded,
               onTap: () {
-                provider.filterByCategory(
+                _openBrowse(
                   "Fruits",
                 );
               },
@@ -677,7 +702,7 @@ class _BuyerDashboardScreenState
               subtitle: "",
               icon: Icons.grass_rounded,
               onTap: () {
-                provider.filterByCategory(
+                _openBrowse(
                   "Grains",
                 );
               },
@@ -696,7 +721,7 @@ class _BuyerDashboardScreenState
               subtitle: "",
               icon: Icons.spa_rounded,
               onTap: () {
-                provider.filterByCategory(
+                _openBrowse(
                   "Pulses",
                 );
               },
@@ -714,7 +739,7 @@ class _BuyerDashboardScreenState
                   : "More",
               subtitle: "",
               icon: Icons.grid_view_rounded,
-              onTap: provider.clearFilters,
+              onTap: () => _openBrowse(),
             ),
           ),
         ],
@@ -727,7 +752,7 @@ class _BuyerDashboardScreenState
   // ============================================================
 
   Widget _recommendedCrops(
-      CropProvider provider,
+      MarketplaceProvider provider,
       LanguageProvider lang,
       ) {
     // ------------------------------------------------------------
@@ -735,85 +760,21 @@ class _BuyerDashboardScreenState
     // ------------------------------------------------------------
 
     if (provider.isLoading) {
-      return SizedBox(
-        height: 245,
-
-        child: Center(
-          child:
-          CircularProgressIndicator(
-            color:
-            accentColor,
-          ),
-        ),
-      );
+      return const MarketplaceSkeleton();
     }
 
     // ------------------------------------------------------------
     // ERROR
     // ------------------------------------------------------------
 
-    if (provider.errorMessage !=
-        null) {
-      return SizedBox(
-        height: 180,
-
-        child: Center(
-          child: Text(
-            lang.tDynamic(
-              provider
-                  .errorMessage!,
-            ),
-
-            textAlign:
-            TextAlign.center,
-
-            style: TextStyle(
-              color: isDark
-                  ? Colors.red.shade200
-                  : Colors.red,
-
-              fontWeight:
-              FontWeight.w600,
-
-              fontFamily:
-              lang.isUrdu
-                  ? 'NotoNastaliqUrdu'
-                  : null,
-            ),
-          ),
-        ),
-      );
+    if (provider.error != null) {
+      return Column(children: [Text(marketplaceError(lang, provider.error!), textAlign: TextAlign.center),
+        OutlinedButton(onPressed: provider.refresh, child: Text(marketText(lang, 'retry')))]);
     }
-
-    // ------------------------------------------------------------
-    // EMPTY
-    // ------------------------------------------------------------
-
-    if (provider
-        .recommendedCrops
-        .isEmpty) {
-      return SizedBox(
-        height: 180,
-
-        child: Center(
-          child: Text(
-            lang.t(
-              "noCropsFound",
-            ),
-
-            textAlign:
-            TextAlign.center,
-
-            style: TextStyle(
-              color:
-              secondaryText,
-
-              fontWeight:
-              FontWeight.w600,
-            ),
-          ),
-        ),
-      );
+    if (provider.crops.isEmpty) {
+      return Column(children: [Text(marketText(lang, 'empty'), textAlign: TextAlign.center),
+        OutlinedButton(onPressed: () { _searchController.clear(); provider.reset(); },
+          child: Text(marketText(lang, 'reset')))]);
     }
 
     // ------------------------------------------------------------
@@ -825,7 +786,7 @@ class _BuyerDashboardScreenState
         ) {
       final crop =
       provider
-          .recommendedCrops[index];
+          .crops[index];
 
       return Consumer<
           BuyerFavoriteProvider>(
@@ -888,7 +849,7 @@ class _BuyerDashboardScreenState
           const BouncingScrollPhysics(),
 
           itemCount: provider
-              .recommendedCrops
+              .crops
               .length,
 
           itemBuilder:
@@ -925,7 +886,7 @@ class _BuyerDashboardScreenState
       children:
       List.generate(
         provider
-            .recommendedCrops
+            .crops
             .length,
         cardAt,
       ),

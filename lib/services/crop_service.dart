@@ -7,6 +7,7 @@ import 'package:image_picker/image_picker.dart';
 
 import '../config/api_config.dart';
 import '../models/crop_model.dart';
+import '../models/marketplace_query.dart';
 import '../utils/crop_amount.dart';
 import 'api_service.dart';
 
@@ -65,33 +66,16 @@ class CropService {
     );
   }
 
-  static Future<List<dynamic>> fetchMarketplaceCrops() async {
-    final response = await ApiService.client.get(
-      Uri.parse('${ApiConfig.baseUrl}/crops/marketplace/'),
-      headers: {'Content-Type': 'application/json'},
+  static Future<MarketplacePage> fetchMarketplaceCrops({
+    MarketplaceQuery? query,
+    int page = 1,
+  }) async {
+    final uri = Uri(
+      path: '/crops/marketplace/',
+      queryParameters: (query ?? MarketplaceQuery()).parameters(page),
     );
-
-    if (response.statusCode == 200) {
-      final decoded = json.decode(response.body);
-
-      if (decoded is List) {
-        return decoded;
-      }
-
-      if (decoded is Map<String, dynamic> && decoded['data'] is List) {
-        return List<dynamic>.from(decoded['data']);
-      }
-
-      if (decoded is Map<String, dynamic> && decoded['results'] is List) {
-        return List<dynamic>.from(decoded['results']);
-      }
-
-      return [];
-    }
-
-    throw Exception(
-      'Failed to load marketplace crops (${response.statusCode}): '
-      '${response.body}',
+    return MarketplacePage.fromJson(
+      await ApiService.get(uri.toString(), auth: true),
     );
   }
 

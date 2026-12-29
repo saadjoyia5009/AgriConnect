@@ -3,11 +3,15 @@ import 'package:flutter/material.dart';
 class BuyerSearchBar extends StatelessWidget {
   final String hintText;
   final ValueChanged<String>? onChanged;
+  final TextEditingController? controller;
+  final VoidCallback? onFilterTap;
 
   const BuyerSearchBar({
     super.key,
     required this.hintText,
     this.onChanged,
+    this.controller,
+    this.onFilterTap,
   });
 
   static const Color darkGreen =
@@ -58,6 +62,8 @@ class BuyerSearchBar extends StatelessWidget {
 
       child: TextField(
         onChanged: onChanged,
+        controller: controller,
+        maxLength: 255,
 
         textAlignVertical:
         TextAlignVertical.center,
@@ -81,6 +87,7 @@ class BuyerSearchBar extends StatelessWidget {
         decoration: InputDecoration(
           border:
           InputBorder.none,
+          counterText: '',
 
           hintText:
           hintText,
@@ -141,10 +148,7 @@ class BuyerSearchBar extends StatelessWidget {
                   15,
                 ),
 
-                onTap: () {
-                  // Existing filter action
-                  // can be connected here
-                },
+                onTap: onFilterTap,
 
                 child: Container(
                   width: 43,

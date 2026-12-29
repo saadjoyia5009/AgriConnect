@@ -298,7 +298,7 @@ void main() {
           case '/api/session/':
             return reply({'id': 4, 'role': 'buyer'});
           case '/api/crops/marketplace/':
-            return reply([favorite(3)['crop']]);
+            return page([Map<String, dynamic>.from(favorite(3)['crop'])]);
           case endpoint:
             if (request.method == 'POST') {
               expect(jsonDecode(request.body), {'crop_id': 3});
@@ -347,7 +347,7 @@ void main() {
   ) async {
     install((request) async {
       if (request.url.path == '/api/crops/marketplace/') {
-        return reply([favorite(3)['crop']]);
+        return page([Map<String, dynamic>.from(favorite(3)['crop'])]);
       }
       expect(request.url.path, endpoint);
       if (request.method == 'POST') {

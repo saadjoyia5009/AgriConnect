@@ -6,6 +6,9 @@ import '../../providers/buyer_favorite_provider.dart';
 import '../../widgets/buyer/buyer_app_bar.dart';
 import '../../widgets/buyer/buyer_favorite_feedback.dart';
 import 'send_inquiry_screen.dart';
+import '../../models/review_model.dart';
+import '../reviews/farmer_reviews_screen.dart';
+import '../../widgets/reviews/review_widgets.dart';
 
 class BuyerCropDetailScreen extends StatefulWidget {
   final CropModel crop;
@@ -18,6 +21,7 @@ class BuyerCropDetailScreen extends StatefulWidget {
 
 class _BuyerCropDetailScreenState extends State<BuyerCropDetailScreen> {
   CropModel get crop => widget.crop;
+  RatingSummary? _reviewSummary;
 
   @override
   void initState() {
@@ -87,6 +91,13 @@ class _BuyerCropDetailScreenState extends State<BuyerCropDetailScreen> {
                     _titleSection(context),
                     const SizedBox(height: 18),
                     _farmerCard(context),
+                    RatingSummaryTile(
+                      summary: _reviewSummary ?? crop.ratingSummary,
+                      onTap: int.tryParse(crop.farmerId) == null ? null : () async {
+                        final summary = await openFarmerReviews(context, int.parse(crop.farmerId));
+                        if (mounted && summary != null) setState(() => _reviewSummary = summary);
+                      },
+                    ),
                     const SizedBox(height: 18),
                     _detailsGrid(context),
                     const SizedBox(height: 18),

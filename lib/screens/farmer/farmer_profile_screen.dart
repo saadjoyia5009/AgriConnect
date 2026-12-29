@@ -12,6 +12,8 @@ import '../../widgets/profile/personal_information_card.dart';
 import '../../widgets/profile/profile_action_card.dart';
 import '../../widgets/profile/profile_logout_button.dart';
 import 'edit_profile_screen.dart';
+import '../reviews/farmer_reviews_screen.dart';
+import '../../widgets/reviews/review_widgets.dart';
 
 class FarmerProfileScreen extends StatefulWidget {
   const FarmerProfileScreen({super.key});
@@ -122,6 +124,16 @@ class _FarmerProfileScreenState extends State<FarmerProfileScreen> {
               padding: const EdgeInsets.fromLTRB(18, 22, 18, 28),
               child: Column(
                 children: [
+                  RatingSummaryTile(
+                    summary: profile.ratingSummary,
+                    onTap: authProvider.role == 'farmer' && authProvider.userId != null
+                        ? () async {
+                            await openFarmerReviews(context, authProvider.userId!);
+                            if (mounted) await _refreshProfile();
+                          }
+                        : null,
+                  ),
+                  const SizedBox(height: 16),
                   PersonalInformationCard(profile: profile),
                   const SizedBox(height: 24),
                   ProfileActionCard(

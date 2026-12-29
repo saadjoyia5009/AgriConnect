@@ -88,7 +88,7 @@ void main() {
           case '/api/session/':
             return reply({'id': 9, 'role': 'buyer'});
           case '/api/crops/marketplace/':
-            return reply([]);
+            return reply({'count': 0, 'next': null, 'previous': null, 'results': []});
           case '/api/crops/favourites/':
             return reply({'count': 0, 'next': null, 'previous': null, 'results': []});
           case '/api/inquiries/':
@@ -99,6 +99,8 @@ void main() {
             return reply([order(status)]);
           case '/api/orders/7/':
             return reply(order(status));
+          case '/api/orders/7/review/':
+            return reply({'detail': 'Not found.'}, 404);
           case '/api/orders/7/status/':
             expect(request.method, 'PATCH');
             expect(jsonDecode(request.body), {
@@ -138,6 +140,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(patches, 1);
       expect(find.text('Confirm Received'), findsNothing);
+      expect(find.text('Rate Farmer'), findsOneWidget);
       expect(inquiries.filteredInquiries, isEmpty);
       inquiries.changeTab('Completed');
       expect(inquiries.filteredInquiries.single.isCompleted, isTrue);

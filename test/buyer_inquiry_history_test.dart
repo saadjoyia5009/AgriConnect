@@ -57,7 +57,7 @@ void main() {
           case '/api/session/':
             return reply({'id': 9, 'role': 'buyer'});
           case '/api/crops/marketplace/':
-            return reply([]);
+            return reply({'count': 0, 'next': null, 'previous': null, 'results': []});
           case '/api/crops/favourites/':
             return reply({'count': 0, 'next': null, 'previous': null, 'results': []});
           case '/api/inquiries/':

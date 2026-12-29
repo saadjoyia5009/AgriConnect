@@ -8,6 +8,7 @@ import '../../providers/crop_provider.dart';
 import '../../providers/language_provider.dart';
 import '../../providers/order_provider.dart';
 import '../../utils/delivery_date.dart';
+import '../../widgets/reviews/order_review_section.dart';
 
 class OrderDetailScreen extends StatefulWidget {
   final String orderId;
@@ -21,6 +22,7 @@ class OrderDetailScreen extends StatefulWidget {
 class _OrderDetailScreenState extends State<OrderDetailScreen> {
   OrderModel? _order;
   bool _loading = true;
+  int _reviewVersion = 0;
 
   @override
   void initState() {
@@ -39,6 +41,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     }
     setState(() {
       _order = order;
+      _reviewVersion++;
       _loading = false;
     });
   }
@@ -82,6 +85,11 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
             ),
             const SizedBox(height: 12),
             _timeline(context, order, l10n),
+            if (order.status == 'completed' &&
+                const ['buyer', 'farmer'].contains(context.watch<AuthProvider>().role)) ...[
+              const SizedBox(height: 16),
+              OrderReviewSection(key: ValueKey('${order.id}-$_reviewVersion'), orderId: order.id),
+            ],
           ],
         ),
       ),
@@ -370,7 +378,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
       ),
     );
     if (updated == null) return;
-    setState(() => _order = updated);
+    setState(() { _order = updated; _reviewVersion++; });
     if (context.read<AuthProvider>().role == 'farmer') {
       await context.read<CropProvider>().fetchFarmerDashboard();
     }

@@ -3,7 +3,11 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 
 import '../../models/crop_model.dart';
-import '../../providers/crop_provider.dart';
+import '../../providers/marketplace_provider.dart';
+import '../../models/marketplace_query.dart';
+import '../../widgets/marketplace/marketplace_filter_sheet.dart';
+import '../../widgets/marketplace/marketplace_labels.dart';
+import '../../widgets/marketplace/marketplace_states.dart';
 import '../../providers/buyer_favorite_provider.dart';
 import '../../widgets/buyer/buyer_favorite_feedback.dart';
 import '../../providers/language_provider.dart';
@@ -30,7 +34,66 @@ class _BuyerBrowseScreenState extends State<BuyerBrowseScreen> {
 
   static const Color darkCard = Color(0xff14231C);
 
-  String _sortBy = 'recommended';
+  final _marketplace = MarketplaceProvider();
+  final _searchController = TextEditingController();
+  bool _initialized = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_initialized) return;
+    _initialized = true;
+    final args = ModalRoute.of(context)?.settings.arguments;
+    final query = args is MarketplaceQuery ? args : MarketplaceQuery();
+    _searchController.text = query.search;
+    Future.microtask(() {
+      if (mounted) _marketplace.apply(query);
+    });
+  }
+
+  @override
+  void dispose() {
+    _marketplace.dispose();
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  void _reset() {
+    _searchController.clear();
+    _marketplace.reset();
+  }
+
+  Future<void> _filters(LanguageProvider lang) async {
+    final query = await showMarketplaceFilters(context, _marketplace.query, lang);
+    if (mounted && query != null) _marketplace.apply(query);
+  }
+
+  Widget _activeFilters(MarketplaceProvider provider, LanguageProvider lang) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
+      child: Wrap(
+        spacing: 6,
+        runSpacing: 6,
+        children: [
+          for (final entry in provider.query.filters.entries)
+            InputChip(
+              label: Text(
+                '${marketText(lang, entry.key)}: ${entry.key == 'category' ? marketText(lang, entry.value) : entry.value}',
+              ),
+              onDeleted: () => provider.removeFilter(entry.key),
+            ),
+          if (provider.query.search.isNotEmpty)
+            InputChip(
+              label: Text('${marketText(lang, 'search')}: ${provider.query.search}'),
+              onDeleted: () {
+                _searchController.clear();
+                provider.apply(provider.query.copyWith(search: ''));
+              },
+            ),
+        ],
+      ),
+    );
+  }
 
   bool get isDark => Theme.of(context).brightness == Brightness.dark;
 
@@ -46,7 +109,6 @@ class _BuyerBrowseScreenState extends State<BuyerBrowseScreen> {
 
     Future.microtask(() {
       if (!mounted) return;
-      context.read<CropProvider>().fetchMarketplaceCrops();
 
       context.read<BuyerFavoriteProvider>().fetchFavorites();
     });
@@ -96,8 +158,10 @@ class _BuyerBrowseScreenState extends State<BuyerBrowseScreen> {
         body: SafeArea(
           bottom: false,
 
-          child: Consumer<CropProvider>(
-            builder: (context, provider, _) {
+          child: AnimatedBuilder(
+            animation: _marketplace,
+            builder: (context, _) {
+              final provider = _marketplace;
               return CustomScrollView(
                 physics: const BouncingScrollPhysics(),
 
@@ -126,7 +190,11 @@ class _BuyerBrowseScreenState extends State<BuyerBrowseScreen> {
                     ),
                   ),
 
+                  SliverToBoxAdapter(child: _activeFilters(provider, lang)),
                   _buildCropGrid(provider, lang),
+                  SliverToBoxAdapter(
+                    child: MarketplaceLoadMore(provider: provider, lang: lang),
+                  ),
 
                   const SliverToBoxAdapter(child: SizedBox(height: 110)),
                 ],
@@ -248,7 +316,7 @@ class _BuyerBrowseScreenState extends State<BuyerBrowseScreen> {
   // SEARCH
   // ============================================================
 
-  Widget _buildSearchSection(CropProvider provider, LanguageProvider lang) {
+  Widget _buildSearchSection(MarketplaceProvider provider, LanguageProvider lang) {
     return Container(
       height: 58,
 
@@ -271,7 +339,9 @@ class _BuyerBrowseScreenState extends State<BuyerBrowseScreen> {
       ),
 
       child: TextField(
-        onChanged: provider.searchCrops,
+        controller: _searchController,
+        maxLength: 255,
+        onChanged: provider.search,
 
         textAlignVertical: TextAlignVertical.center,
 
@@ -285,6 +355,7 @@ class _BuyerBrowseScreenState extends State<BuyerBrowseScreen> {
 
         decoration: InputDecoration(
           border: InputBorder.none,
+          counterText: '',
 
           hintText: lang.isUrdu
               ? 'فصل، پھل یا سبزی تلاش کریں...'
@@ -312,7 +383,7 @@ class _BuyerBrowseScreenState extends State<BuyerBrowseScreen> {
   // CATEGORIES
   // ============================================================
 
-  Widget _buildCategories(CropProvider provider, LanguageProvider lang) {
+  Widget _buildCategories(MarketplaceProvider provider, LanguageProvider lang) {
     final categories = [
       _CategoryData(
         key: 'All Crops',
@@ -371,17 +442,25 @@ class _BuyerBrowseScreenState extends State<BuyerBrowseScreen> {
 
   Widget _categoryItem({
     required _CategoryData category,
-    required CropProvider provider,
+    required MarketplaceProvider provider,
   }) {
+    final selected = category.key == 'All Crops'
+        ? !provider.query.filters.containsKey('category')
+        : provider.query.filters['category'] == category.key.toLowerCase();
     return Material(
       color: Colors.transparent,
 
       child: InkWell(
         onTap: () {
-          if (category.key == 'All Crops' || category.key == 'More') {
-            provider.clearFilters();
+          if (category.key == 'More') {
+            _filters(context.read<LanguageProvider>());
           } else {
-            provider.filterByCategory(category.key);
+            final filters = Map<String, String>.from(provider.query.filters)
+              ..remove('category');
+            if (category.key != 'All Crops') {
+              filters['category'] = category.key.toLowerCase();
+            }
+            provider.apply(provider.query.copyWith(filters: filters));
           }
         },
 
@@ -398,10 +477,10 @@ class _BuyerBrowseScreenState extends State<BuyerBrowseScreen> {
             borderRadius: BorderRadius.circular(24),
 
             border: Border.all(
-              color: category.key == 'All Crops'
+              color: selected
                   ? accentColor
                   : (isDark ? Colors.white10 : const Color(0xffDDE9E0)),
-              width: category.key == 'All Crops' ? 1.5 : 1,
+              width: selected ? 1.5 : 1,
             ),
 
             boxShadow: [
@@ -422,7 +501,7 @@ class _BuyerBrowseScreenState extends State<BuyerBrowseScreen> {
                 width: 39,
 
                 decoration: BoxDecoration(
-                  color: category.key == 'All Crops'
+                  color: selected
                       ? darkGreen
                       : (isDark
                             ? const Color(0xff1D3A2D)
@@ -433,7 +512,7 @@ class _BuyerBrowseScreenState extends State<BuyerBrowseScreen> {
                 child: Icon(
                   category.icon,
                   size: 21,
-                  color: category.key == 'All Crops'
+                  color: selected
                       ? Colors.white
                       : (isDark ? lightGreen : darkGreen),
                 ),
@@ -466,8 +545,8 @@ class _BuyerBrowseScreenState extends State<BuyerBrowseScreen> {
   // LISTING HEADER
   // ============================================================
 
-  Widget _buildListingHeader(CropProvider provider, LanguageProvider lang) {
-    final count = provider.recommendedCrops.length;
+  Widget _buildListingHeader(MarketplaceProvider provider, LanguageProvider lang) {
+    final count = provider.count;
 
     return Row(
       children: [
@@ -507,20 +586,18 @@ class _BuyerBrowseScreenState extends State<BuyerBrowseScreen> {
 
         const SizedBox(width: 8),
 
-        Container(
-          height: 43,
-          width: 43,
-
-          decoration: BoxDecoration(
-            color: darkGreen,
-
-            borderRadius: BorderRadius.circular(13),
+        OutlinedButton.icon(
+          key: const ValueKey('marketplace-filters'),
+          onPressed: () => _filters(lang),
+          icon: Badge(
+            isLabelVisible: provider.query.filterCount > 0,
+            label: Text('${provider.query.filterCount}'),
+            child: const Icon(Icons.tune_rounded, size: 20),
           ),
-
-          child: const Icon(
-            Icons.grid_view_rounded,
-            color: Colors.white,
-            size: 21,
+          label: Text(marketText(lang, 'filters')),
+          style: OutlinedButton.styleFrom(
+            foregroundColor: accentColor,
+            padding: const EdgeInsets.symmetric(horizontal: 8),
           ),
         ),
       ],
@@ -583,26 +660,16 @@ class _BuyerBrowseScreenState extends State<BuyerBrowseScreen> {
   // CROP GRID
   // ============================================================
 
-  Widget _buildCropGrid(CropProvider provider, LanguageProvider lang) {
+  Widget _buildCropGrid(MarketplaceProvider provider, LanguageProvider lang) {
     if (provider.isLoading) {
-      return SliverFillRemaining(
-        hasScrollBody: false,
-
-        child: SizedBox(
-          height: 400,
-
-          child: Center(child: CircularProgressIndicator(color: accentColor)),
-        ),
-      );
+      return const SliverToBoxAdapter(child: MarketplaceSkeleton());
     }
 
-    if (provider.errorMessage != null) {
+    if (provider.error != null) {
       return SliverToBoxAdapter(child: _buildErrorState(provider, lang));
     }
 
-    final crops = List<CropModel>.from(provider.recommendedCrops);
-
-    _sortCrops(crops);
+    final crops = List<CropModel>.from(provider.crops);
 
     if (crops.isEmpty) {
       return SliverToBoxAdapter(child: _buildEmptyState(lang));
@@ -664,18 +731,6 @@ class _BuyerBrowseScreenState extends State<BuyerBrowseScreen> {
   // SORT
   // ============================================================
 
-  void _sortCrops(List<CropModel> crops) {
-    if (_sortBy == 'priceLow') {
-      crops.sort((a, b) => _priceValue(a).compareTo(_priceValue(b)));
-    } else if (_sortBy == 'priceHigh') {
-      crops.sort((a, b) => _priceValue(b).compareTo(_priceValue(a)));
-    }
-  }
-
-  double _priceValue(CropModel crop) {
-    return double.tryParse(crop.price.toString()) ?? 0;
-  }
-
   void _showSortSheet(LanguageProvider lang) {
     showModalBottomSheet(
       context: context,
@@ -687,57 +742,61 @@ class _BuyerBrowseScreenState extends State<BuyerBrowseScreen> {
       ),
 
       builder: (context) {
-        return SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(22, 12, 22, 22),
+        return Directionality(
+          textDirection: lang.isUrdu ? TextDirection.rtl : TextDirection.ltr,
+          child: SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(22, 12, 22, 22),
 
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
 
-              children: [
-                Container(
-                  width: 42,
-                  height: 4,
+                children: [
+                  Container(
+                    width: 42,
+                    height: 4,
 
-                  decoration: BoxDecoration(
-                    color: isDark ? Colors.white24 : Colors.black12,
-                    borderRadius: BorderRadius.circular(10),
+                    decoration: BoxDecoration(
+                      color: isDark ? Colors.white24 : Colors.black12,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
                   ),
-                ),
 
-                const SizedBox(height: 20),
+                  const SizedBox(height: 20),
 
-                Text(
-                  lang.isUrdu ? 'فصلوں کو ترتیب دیں' : 'Sort Crops',
+                  Text(
+                    lang.isUrdu ? 'فصلوں کو ترتیب دیں' : 'Sort Crops',
 
-                  style: TextStyle(
-                    color: primaryText,
-                    fontSize: 20,
-                    fontWeight: FontWeight.w900,
+                    style: TextStyle(
+                      color: primaryText,
+                      fontSize: 20,
+                      fontWeight: FontWeight.w900,
+                    ),
                   ),
-                ),
 
-                const SizedBox(height: 12),
+                  const SizedBox(height: 12),
 
-                _sortOption(
-                  value: 'recommended',
-                  title: lang.isUrdu ? 'تجویز کردہ' : 'Recommended',
-                ),
+                  _sortOption(
+                    value: '-created_at',
+                    title: marketText(lang, 'newest'),
+                  ),
 
-                _sortOption(
-                  value: 'priceLow',
-                  title: lang.isUrdu
-                      ? 'قیمت: کم سے زیادہ'
-                      : 'Price: Low to High',
-                ),
+                  _sortOption(value: '-rating', title: marketText(lang, 'topRated')),
+                  _sortOption(
+                    value: 'price',
+                    title: lang.isUrdu
+                        ? 'قیمت: کم سے زیادہ'
+                        : 'Price: Low to High',
+                  ),
 
-                _sortOption(
-                  value: 'priceHigh',
-                  title: lang.isUrdu
-                      ? 'قیمت: زیادہ سے کم'
-                      : 'Price: High to Low',
-                ),
-              ],
+                  _sortOption(
+                    value: '-price',
+                    title: lang.isUrdu
+                        ? 'قیمت: زیادہ سے کم'
+                        : 'Price: High to Low',
+                  ),
+                ],
+              ),
             ),
           ),
         );
@@ -746,15 +805,13 @@ class _BuyerBrowseScreenState extends State<BuyerBrowseScreen> {
   }
 
   Widget _sortOption({required String value, required String title}) {
-    final selected = _sortBy == value;
+    final selected = _marketplace.query.ordering == value;
 
     return ListTile(
       contentPadding: EdgeInsets.zero,
 
       onTap: () {
-        setState(() {
-          _sortBy = value;
-        });
+        _marketplace.apply(_marketplace.query.copyWith(ordering: value));
 
         Navigator.pop(context);
       },
@@ -781,7 +838,7 @@ class _BuyerBrowseScreenState extends State<BuyerBrowseScreen> {
   // ERROR
   // ============================================================
 
-  Widget _buildErrorState(CropProvider provider, LanguageProvider lang) {
+  Widget _buildErrorState(MarketplaceProvider provider, LanguageProvider lang) {
     return Padding(
       padding: const EdgeInsets.all(30),
 
@@ -796,7 +853,7 @@ class _BuyerBrowseScreenState extends State<BuyerBrowseScreen> {
           const SizedBox(height: 12),
 
           Text(
-            lang.tDynamic(provider.errorMessage!),
+            marketplaceError(lang, provider.error!),
 
             textAlign: TextAlign.center,
 
@@ -811,7 +868,7 @@ class _BuyerBrowseScreenState extends State<BuyerBrowseScreen> {
 
           OutlinedButton(
             onPressed: () {
-              provider.fetchMarketplaceCrops();
+              provider.refresh();
             },
 
             style: OutlinedButton.styleFrom(
@@ -860,7 +917,7 @@ class _BuyerBrowseScreenState extends State<BuyerBrowseScreen> {
           const SizedBox(height: 16),
 
           Text(
-            lang.isUrdu ? 'کوئی فصل نہیں ملی' : 'No crops found',
+            marketText(lang, 'empty'),
 
             style: TextStyle(
               color: primaryText,
@@ -869,12 +926,11 @@ class _BuyerBrowseScreenState extends State<BuyerBrowseScreen> {
             ),
           ),
 
+          OutlinedButton(onPressed: _reset, child: Text(marketText(lang, 'reset'))),
           const SizedBox(height: 6),
 
           Text(
-            lang.isUrdu
-                ? 'اس وقت کوئی فصل دستیاب نہیں۔'
-                : 'There are no crops available right now.',
+            marketText(lang, 'validation'),
 
             textAlign: TextAlign.center,
 

@@ -79,7 +79,9 @@ void main() {
           return jsonResponse({}, 401);
         }
         return jsonResponse(
-          request.url.path.endsWith('/marketplace/') ? [] : <String, dynamic>{},
+          request.url.path.endsWith('/marketplace/')
+              ? {'count': 0, 'next': null, 'previous': null, 'results': []}
+              : <String, dynamic>{},
         );
       });
 

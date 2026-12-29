@@ -68,13 +68,6 @@ class CropProvider extends ChangeNotifier {
 
   String get selectedFilter => _selectedFilter;
 
-  String _buyerSearchQuery = '';
-  String _buyerSelectedCategory = 'All';
-
-  String get buyerSearchQuery => _buyerSearchQuery;
-
-  String get buyerSelectedCategory => _buyerSelectedCategory;
-
   final List<CropModel> _crops = [];
 
   List<CropModel> get allCrops => List.unmodifiable(_crops);
@@ -96,34 +89,6 @@ class CropProvider extends ChangeNotifier {
 
     return List.from(_crops);
   }
-
-  List<CropModel> get buyerCrops {
-    List<CropModel> result = _crops.where((crop) {
-      return crop.status.toLowerCase() == 'active';
-    }).toList();
-
-    if (_buyerSelectedCategory != 'All') {
-      result = result.where((crop) {
-        return crop.category.toLowerCase() ==
-            _buyerSelectedCategory.toLowerCase();
-      }).toList();
-    }
-
-    if (_buyerSearchQuery.trim().isNotEmpty) {
-      final query = _buyerSearchQuery.trim().toLowerCase();
-
-      result = result.where((crop) {
-        return crop.name.toLowerCase().contains(query) ||
-            crop.location.toLowerCase().contains(query) ||
-            crop.category.toLowerCase().contains(query) ||
-            crop.farmerName.toLowerCase().contains(query);
-      }).toList();
-    }
-
-    return result;
-  }
-
-  List<CropModel> get recommendedCrops => buyerCrops;
 
   int get allCount => _crops.length;
 
@@ -176,25 +141,6 @@ class CropProvider extends ChangeNotifier {
       await fetchFarmerDashboard();
     } catch (error) {
       errorMessage = 'Failed to load crops: $error';
-    } finally {
-      isLoading = false;
-      notifyListeners();
-    }
-  }
-
-  Future<void> fetchMarketplaceCrops() async {
-    try {
-      isLoading = true;
-      errorMessage = null;
-      notifyListeners();
-
-      final response = await CropService.fetchMarketplaceCrops();
-
-      _crops
-        ..clear()
-        ..addAll(_extractCropList(response));
-    } catch (error) {
-      errorMessage = 'Failed to load marketplace crops: $error';
     } finally {
       isLoading = false;
       notifyListeners();
@@ -324,22 +270,6 @@ class CropProvider extends ChangeNotifier {
 
   void changeFilter(String filter) {
     _selectedFilter = filter;
-    notifyListeners();
-  }
-
-  void searchCrops(String query) {
-    _buyerSearchQuery = query;
-    notifyListeners();
-  }
-
-  void filterByCategory(String category) {
-    _buyerSelectedCategory = category;
-    notifyListeners();
-  }
-
-  void clearFilters() {
-    _buyerSearchQuery = '';
-    _buyerSelectedCategory = 'All';
     notifyListeners();
   }
 

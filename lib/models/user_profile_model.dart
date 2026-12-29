@@ -1,5 +1,11 @@
+import 'review_model.dart';
+
 class UserProfileModel {
   final String id;
+  final double? avgRating;
+  final int ratingCount;
+
+  RatingSummary get ratingSummary => RatingSummary(average: avgRating, count: ratingCount);
   final String fullName;
   final String email;
   final String role;
@@ -11,6 +17,8 @@ class UserProfileModel {
 
   const UserProfileModel({
     required this.id,
+    this.avgRating,
+    this.ratingCount = 0,
     required this.fullName,
     required this.email,
     required this.role,
@@ -80,7 +88,10 @@ class UserProfileModel {
       userData["profile_image"],
     ]);
 
+    final summary = RatingSummary.fromJson(profileData);
     return UserProfileModel(
+      avgRating: summary.average,
+      ratingCount: summary.count,
       id: parsedId,
       fullName: parsedName,
       email: parsedEmail,
