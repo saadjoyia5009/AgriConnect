@@ -1,17 +1,27 @@
 import 'review_model.dart';
+import 'crop_photo.dart';
 
 class CropModel {
   final String id;
   final double? avgRating;
   final int ratingCount;
 
-  RatingSummary get ratingSummary => RatingSummary(average: avgRating, count: ratingCount);
+  RatingSummary get ratingSummary =>
+      RatingSummary(average: avgRating, count: ratingCount);
 
   final String farmerId;
   final String farmerName;
 
   final String name;
   final String imageUrl;
+  final List<CropPhoto> images;
+
+  /// Legacy responses may contain only the cover. Cards still use imageUrl.
+  List<CropPhoto> get displayImages => images.isNotEmpty
+      ? images
+      : imageUrl.isEmpty
+      ? const []
+      : [CropPhoto(id: null, url: imageUrl, isCover: true)];
   final String quantity;
   final String price;
   final String unit;
@@ -32,6 +42,7 @@ class CropModel {
     this.farmerName = '',
     required this.name,
     required this.imageUrl,
+    this.images = const [],
     required this.quantity,
     required this.price,
     required this.unit,
@@ -51,6 +62,13 @@ class CropModel {
       avgRating: summary.average,
       ratingCount: summary.count,
       id: json["id"]?.toString() ?? "",
+      images: json['images'] is List
+          ? List<CropPhoto>.unmodifiable(
+              (json['images'] as List).whereType<Map>().map(
+                (item) => CropPhoto.fromJson(Map<String, dynamic>.from(item)),
+              ),
+            )
+          : const [],
 
       farmerId:
           json["farmer_id"]?.toString() ??
@@ -116,6 +134,7 @@ class CropModel {
       "name": name,
       "image": imageUrl,
       "image_url": imageUrl,
+      "images": images.map((image) => image.toJson()).toList(),
       "quantity": quantity,
       "price": price,
       "unit": unit,
@@ -136,6 +155,7 @@ class CropModel {
     String? farmerName,
     String? name,
     String? imageUrl,
+    List<CropPhoto>? images,
     String? quantity,
     String? price,
     String? unit,
@@ -156,6 +176,7 @@ class CropModel {
       farmerName: farmerName ?? this.farmerName,
       name: name ?? this.name,
       imageUrl: imageUrl ?? this.imageUrl,
+      images: images ?? this.images,
       quantity: quantity ?? this.quantity,
       price: price ?? this.price,
       unit: unit ?? this.unit,

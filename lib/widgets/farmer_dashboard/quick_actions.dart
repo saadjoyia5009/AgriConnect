@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:animations/animations.dart';
+import 'package:provider/provider.dart';
+import '../../providers/language_provider.dart';
+import '../../screens/farmer/sales_dashboard_screen.dart';
 
 import '../../screens/farmer/add_crop_screen.dart';
 import '../../screens/farmer/price_prediction_screen.dart';
@@ -39,6 +42,7 @@ class QuickActions extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final lang = context.watch<LanguageProvider>();
     final actions = [
       DashboardActionData(
         icon: Icons.eco_rounded,
@@ -71,6 +75,14 @@ class QuickActions extends StatelessWidget {
         iconColor: DashboardColors.blueColor,
         background: const Color(0xffeff8ff),
         screen: const WeatherForecastScreen(),
+      ),
+      DashboardActionData(
+        icon: Icons.bar_chart_rounded,
+        title: lang.t('salesDashboard'),
+        subtitle: lang.t('salesQuickSubtitle'),
+        iconColor: DashboardColors.primaryGreen,
+        background: const Color(0xfff1faef),
+        onTap: () => openSalesDashboard(context),
       ),
     ];
 

@@ -806,15 +806,7 @@ class _BuyerDashboardScreenState
 
             // Existing crop detail navigation
             onTap: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) =>
-                      BuyerCropDetailScreen(
-                        crop: crop,
-                      ),
-                ),
-              );
+              openBuyerCropDetail(context, crop);
             },
 
             // Existing add action

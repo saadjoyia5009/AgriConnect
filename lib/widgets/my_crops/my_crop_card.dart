@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../models/crop_model.dart';
 import '../../providers/language_provider.dart';
+import '../crop_share_button.dart';
 
 class MyCropCard extends StatelessWidget {
   final CropModel crop;
@@ -162,6 +163,16 @@ class MyCropCard extends StatelessWidget {
             },
           ),
         ),
+        if (_isActive)
+          PositionedDirectional(
+            top: 6,
+            start: 6,
+            child: Material(
+              color: _cardColor(context),
+              shape: const CircleBorder(),
+              child: CropShareButton(crop: crop),
+            ),
+          ),
       ],
     );
   }

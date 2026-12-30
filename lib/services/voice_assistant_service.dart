@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show debugPrint, kDebugMode;
 import 'package:speech_to_text/speech_to_text.dart';
 
 class VoiceAssistantService {
@@ -28,17 +29,14 @@ class VoiceAssistantService {
     try {
       _isInitialized = await _speechToText.initialize(
         onError: (error) {
-          print(
-            'SPEECH SERVICE ERROR: ${error.errorMsg}',
-          );
+          if (kDebugMode) {
+            debugPrint('Speech recognition error.');
+          }
 
           // -----------------------------------------------------
           // Ignore non-fatal error_no_match directly at SDK level
           // -----------------------------------------------------
           if (error.errorMsg == 'error_no_match') {
-            print(
-              'SPEECH: error_no_match ignored.',
-            );
             return;
           }
 
@@ -47,10 +45,6 @@ class VoiceAssistantService {
           );
         },
         onStatus: (status) {
-          print(
-            'SPEECH SERVICE STATUS: $status',
-          );
-
           onStatus?.call(
             status,
           );
@@ -61,9 +55,9 @@ class VoiceAssistantService {
     } catch (e) {
       _isInitialized = false;
 
-      print(
-        'SPEECH INITIALIZE ERROR: $e',
-      );
+      if (kDebugMode) {
+        debugPrint('Speech initialization failed.');
+      }
 
       onError?.call(
         e.toString(),
@@ -84,9 +78,9 @@ class VoiceAssistantService {
     // Prevent overlapping starts
     // ---------------------------------------------------------
     if (_starting) {
-      print(
-        'SPEECH: start ignored because another start is in progress.',
-      );
+      if (kDebugMode) {
+        debugPrint('Speech start already in progress.');
+      }
       return false;
     }
 
@@ -94,9 +88,9 @@ class VoiceAssistantService {
     // Do not start another active session
     // ---------------------------------------------------------
     if (_speechToText.isListening) {
-      print(
-        'SPEECH: already listening. Ignoring duplicate start.',
-      );
+      if (kDebugMode) {
+        debugPrint('Speech session already active.');
+      }
       return true;
     }
 
@@ -123,9 +117,6 @@ class VoiceAssistantService {
       // Check again after initialization
       // ---------------------------------------------------------
       if (_speechToText.isListening) {
-        print(
-          'SPEECH: already listening after initialization.',
-        );
         return true;
       }
 
@@ -134,21 +125,13 @@ class VoiceAssistantService {
         const Duration(milliseconds: 400),
       );
 
-      print(
-        'SPEECH: starting new session with $localeId',
-      );
+      if (kDebugMode) {
+        debugPrint('Starting speech session.');
+      }
 
       await _speechToText.listen(
         onResult: (result) {
           final text = result.recognizedWords.trim();
-
-          print(
-            'RAW SPEECH RESULT: $text',
-          );
-
-          print(
-            'FINAL RESULT: ${result.finalResult}',
-          );
 
           // -----------------------------------------------------
           // Always remember latest recognized text
@@ -163,17 +146,13 @@ class VoiceAssistantService {
           // -----------------------------------------------------
           if (result.finalResult && text.isNotEmpty) {
             if (_finalResultReceived) {
-              print(
-                'SPEECH: duplicate final result ignored.',
-              );
+              if (kDebugMode) {
+                debugPrint('Duplicate speech result ignored.');
+              }
               return;
             }
 
             _finalResultReceived = true;
-
-            print(
-              'FINAL SPEECH TEXT: $text',
-            );
 
             onFinalResult?.call(text);
           }
@@ -199,9 +178,9 @@ class VoiceAssistantService {
 
       return true;
     } catch (e) {
-      print(
-        'SPEECH START ERROR: $e',
-      );
+      if (kDebugMode) {
+        debugPrint('Speech start failed.');
+      }
 
       onError?.call(
         e.toString(),
@@ -220,9 +199,9 @@ class VoiceAssistantService {
   Future<String?> stopListening() async {
     final text = _lastRecognizedText.trim();
 
-    print(
-      'SPEECH: stopping...',
-    );
+    if (kDebugMode) {
+      debugPrint('Stopping speech session.');
+    }
 
     if (_speechToText.isListening) {
       try {
@@ -233,24 +212,16 @@ class VoiceAssistantService {
             milliseconds: 150,
           ),
         );
-      } catch (e) {
-        print(
-          'SPEECH STOP ERROR: $e',
-        );
+      } catch (_) {
+        if (kDebugMode) {
+          debugPrint('Speech stop failed.');
+        }
       }
     }
 
     if (text.isNotEmpty) {
-      print(
-        'SPEECH STOP RESULT: $text',
-      );
-
       return text;
     }
-
-    print(
-      'SPEECH STOP RESULT: EMPTY',
-    );
 
     return null;
   }
@@ -262,19 +233,19 @@ class VoiceAssistantService {
   Future<void> cancelListening() async {
     try {
       if (_speechToText.isListening) {
-        print(
-          'SPEECH: cancelling...',
-        );
+        if (kDebugMode) {
+          debugPrint('Cancelling speech session.');
+        }
 
         await _speechToText.cancel();
       }
 
       _lastRecognizedText = '';
       _finalResultReceived = false;
-    } catch (e) {
-      print(
-        'SPEECH CANCEL ERROR: $e',
-      );
+    } catch (_) {
+      if (kDebugMode) {
+        debugPrint('Speech cancellation failed.');
+      }
     }
   }
 

@@ -151,7 +151,9 @@ class CropProvider extends ChangeNotifier {
     CropModel crop, {
     XFile? imageFile,
     Uint8List? imageBytes,
+    List<CropPhotoUpload> extraImages = const [],
   }) async {
+    if (isSubmitting) return false;
     try {
       isSubmitting = true;
       errorMessage = null;
@@ -161,6 +163,7 @@ class CropProvider extends ChangeNotifier {
         crop,
         imageFile: imageFile,
         imageBytes: imageBytes,
+        extraImages: extraImages,
       );
 
       final cropData = _extractCropData(response);
@@ -179,6 +182,13 @@ class CropProvider extends ChangeNotifier {
       isSubmitting = false;
       notifyListeners();
     }
+  }
+
+  /// Keep list/navigation snapshots current after separate photo operations.
+  void cachePhotoCrop(CropModel crop) {
+    final index = _crops.indexWhere((item) => item.id == crop.id);
+    if (index != -1) _crops[index] = crop;
+    notifyListeners();
   }
 
   Future<bool> updateCrop(

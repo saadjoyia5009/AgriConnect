@@ -8,7 +8,8 @@ import '../../providers/language_provider.dart';
 class CropImagePickerBox extends StatelessWidget {
   final Uint8List? selectedImageBytes;
   final String? imageUrl;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
+  final String? label;
   final double height;
 
   const CropImagePickerBox({
@@ -16,6 +17,7 @@ class CropImagePickerBox extends StatelessWidget {
     required this.selectedImageBytes,
     required this.onTap,
     this.imageUrl,
+    this.label,
     this.height = 175,
   });
 
@@ -58,7 +60,7 @@ class CropImagePickerBox extends StatelessWidget {
                         ),
                         const SizedBox(height: 8),
                         Text(
-                          lang.t('tapChangeImage'),
+                          label ?? lang.t('tapChangeImage'),
                           textAlign: TextAlign.center,
                           style: const TextStyle(
                             color: Colors.white,
@@ -134,7 +136,7 @@ class CropImagePickerBox extends StatelessWidget {
         ),
         const SizedBox(height: 14),
         Text(
-          lang.t('uploadCropImage'),
+          label ?? lang.t('uploadCropImage'),
           style: TextStyle(
             color: isDark ? const Color(0xff9ff2c1) : darkGreen,
             fontSize: 17,

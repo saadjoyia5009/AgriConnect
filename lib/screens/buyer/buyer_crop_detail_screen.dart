@@ -4,11 +4,27 @@ import '../../models/crop_model.dart';
 import '../../providers/language_provider.dart';
 import '../../providers/buyer_favorite_provider.dart';
 import '../../widgets/buyer/buyer_app_bar.dart';
+import '../../widgets/crop_share_button.dart';
+import '../../widgets/crop_photo_carousel.dart';
 import '../../widgets/buyer/buyer_favorite_feedback.dart';
 import 'send_inquiry_screen.dart';
 import '../../models/review_model.dart';
 import '../reviews/farmer_reviews_screen.dart';
+import '../farmers/farmer_public_profile_screen.dart';
 import '../../widgets/reviews/review_widgets.dart';
+
+Future<void> openBuyerCropDetail(BuildContext context, CropModel crop) async {
+  final language = context.read<LanguageProvider>();
+  await Navigator.push(
+    context,
+    MaterialPageRoute<void>(
+      builder: (_) => ReviewLanguageScope(
+        language: language,
+        child: BuyerCropDetailScreen(crop: crop),
+      ),
+    ),
+  );
+}
 
 class BuyerCropDetailScreen extends StatefulWidget {
   final CropModel crop;
@@ -22,6 +38,19 @@ class BuyerCropDetailScreen extends StatefulWidget {
 class _BuyerCropDetailScreenState extends State<BuyerCropDetailScreen> {
   CropModel get crop => widget.crop;
   RatingSummary? _reviewSummary;
+  bool _profileOpen = false;
+
+  Future<void> _openProfile() async {
+    final id = int.tryParse(crop.farmerId);
+    if (_profileOpen || id == null || id <= 0) return;
+    setState(() => _profileOpen = true);
+    try {
+      final summary = await openFarmerPublicProfile(context, id);
+      if (mounted && summary != null) setState(() => _reviewSummary = summary);
+    } finally {
+      if (mounted) setState(() => _profileOpen = false);
+    }
+  }
 
   @override
   void initState() {
@@ -64,6 +93,7 @@ class _BuyerCropDetailScreenState extends State<BuyerCropDetailScreen> {
         title: context.watch<LanguageProvider>().t("cropDetails"),
         showBackButton: true,
         actions: [
+          CropShareButton(crop: crop),
           Padding(
             padding: const EdgeInsetsDirectional.only(end: 10),
             child: IconButton(
@@ -115,32 +145,9 @@ class _BuyerCropDetailScreenState extends State<BuyerCropDetailScreen> {
     );
   }
 
-  Widget _imageHeader(BuildContext context) {
-    final isDark = _isDark(context);
-
-    return Stack(
-      children: [
-        Image.network(
-          crop.imageUrl,
-          height: 280,
-          width: double.infinity,
-          fit: BoxFit.cover,
-          errorBuilder: (_, __, ___) {
-            return Container(
-              height: 280,
-              width: double.infinity,
-              color: isDark ? darkCard : const Color(0xffEAF7EF),
-              child: Icon(
-                Icons.image_not_supported_outlined,
-                size: 60,
-                color: _accent(context),
-              ),
-            );
-          },
-        ),
-      ],
-    );
-  }
+  Widget _imageHeader(BuildContext context) => CropPhotoCarousel(
+    photos: crop.displayImages,
+  );
 
   Widget _titleSection(BuildContext context) {
     return Column(
@@ -178,70 +185,81 @@ class _BuyerCropDetailScreenState extends State<BuyerCropDetailScreen> {
   }
 
   Widget _farmerCard(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: _cardDecoration(context),
-      child: Row(
-        children: [
-          CircleAvatar(
-            radius: 26,
-            backgroundColor: _isDark(context)
-                ? darkGreen.withOpacity(0.22)
-                : const Color(0xffEAF7EF),
-            child: Icon(Icons.person, color: _accent(context)),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  crop.farmerName.trim().isNotEmpty
-                      ? crop.farmerName
-                      : 'Farmer',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w900,
-                    color: _primaryText(context),
-                  ),
-                ),
-                const SizedBox(height: 5),
-                Row(
+    final id = int.tryParse(crop.farmerId);
+    final canOpen = id != null && id > 0 && !_profileOpen;
+    return Semantics(
+      button: canOpen,
+      label: context.watch<LanguageProvider>().t('publicFarmerView'),
+      child: InkWell(
+        key: const ValueKey('open-public-farmer'),
+        onTap: canOpen ? _openProfile : null,
+        borderRadius: BorderRadius.circular(20),
+        child: Container(
+          padding: const EdgeInsets.all(16),
+          decoration: _cardDecoration(context),
+          child: Row(
+            children: [
+              CircleAvatar(
+                radius: 26,
+                backgroundColor: _isDark(context)
+                    ? darkGreen.withOpacity(0.22)
+                    : const Color(0xffEAF7EF),
+                child: Icon(Icons.person, color: _accent(context)),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Icon(
-                      Icons.location_on_outlined,
-                      size: 15,
-                      color: _secondaryText(context),
+                    Text(
+                      crop.farmerName.trim().isNotEmpty
+                          ? crop.farmerName
+                          : 'Farmer',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w900,
+                        color: _primaryText(context),
+                      ),
                     ),
-                    const SizedBox(width: 4),
-                    Expanded(
-                      child: Text(
-                        crop.location,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 13,
+                    const SizedBox(height: 5),
+                    Row(
+                      children: [
+                        Icon(
+                          Icons.location_on_outlined,
+                          size: 15,
                           color: _secondaryText(context),
                         ),
+                        const SizedBox(width: 4),
+                        Expanded(
+                          child: Text(
+                            crop.location,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 13,
+                              color: _secondaryText(context),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      context.watch<LanguageProvider>().t("farmerUploadedCrop"),
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: _secondaryText(context),
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  context.watch<LanguageProvider>().t("farmerUploadedCrop"),
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: _secondaryText(context),
-                  ),
-                ),
-              ],
-            ),
+              ),
+              if (id != null && id > 0) Icon(Icons.chevron_right, color: _accent(context)),
+            ],
           ),
-          Icon(Icons.verified, color: _accent(context)),
-        ],
+        ),
       ),
     );
   }

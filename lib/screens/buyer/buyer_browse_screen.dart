@@ -693,12 +693,7 @@ class _BuyerBrowseScreenState extends State<BuyerBrowseScreen> {
                     ? () => updateBuyerFavorite(context, crop) : null,
 
                 onTap: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => BuyerCropDetailScreen(crop: crop),
-                    ),
-                  );
+                  openBuyerCropDetail(context, crop);
                 },
 
                 onInquiryTap: () {

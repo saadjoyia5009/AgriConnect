@@ -7,7 +7,9 @@ import 'package:provider/provider.dart';
 import '../../models/crop_model.dart';
 import '../../providers/crop_provider.dart';
 import '../../providers/language_provider.dart';
+import '../../widgets/crop_form/crop_photo_editor.dart';
 import '../../services/crop_service.dart';
+import '../../utils/crop_photo_error.dart';
 import '../../widgets/crop_form/crop_submit_button.dart';
 import '../../widgets/crop_form/edit_crop_form_card.dart';
 
@@ -27,15 +29,14 @@ class _EditCropScreenState extends State<EditCropScreen> {
   late final TextEditingController locationController;
   late final TextEditingController descriptionController;
 
-  final ImagePicker _picker = ImagePicker();
-
+  bool _photosBlocked = false;
+  bool _pickingCover = false;
   XFile? selectedImage;
   Uint8List? selectedImageBytes;
+  String get currentImageUrl => originalCrop.imageUrl;
 
   late String selectedCategory;
   late String selectedStatus;
-  late String currentImageUrl;
-  late String harvestDate;
   late CropModel originalCrop;
 
   bool _isInitialized = false;
@@ -58,8 +59,6 @@ class _EditCropScreenState extends State<EditCropScreen> {
       descriptionController = TextEditingController(text: args.description);
       selectedCategory = args.category;
       selectedStatus = args.status;
-      currentImageUrl = args.imageUrl;
-      harvestDate = args.harvestDate;
       _isInitialized = true;
     }
   }
@@ -75,29 +74,31 @@ class _EditCropScreenState extends State<EditCropScreen> {
   }
 
   Future<void> _pickImage() async {
-    final image = await _picker.pickImage(
-      source: ImageSource.gallery,
-      imageQuality: 85,
-    );
-
-    if (image == null) return;
-
+    if (_photosBlocked || _pickingCover || context.read<CropProvider>().isSubmitting) return;
+    setState(() => _pickingCover = true);
     try {
+      // Replacing an existing cover does not increase the total photo count.
+      CropService.validatePhotoCount(originalCrop.displayImages.length,
+        originalCrop.imageUrl.isEmpty ? 1 : 0);
+      final image = await ImagePicker().pickImage(
+        source: ImageSource.gallery, imageQuality: 80, maxWidth: 1920,
+      );
+      if (image == null) return;
       final bytes = await CropService.readCropImage(image);
       if (!mounted) return;
-      setState(() {
-        selectedImage = image;
-        selectedImageBytes = bytes;
-      });
+      setState(() { selectedImage = image; selectedImageBytes = bytes; });
     } catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(error.toString().replaceFirst('Exception: ', ''))),
-      );
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(cropPhotoError(error, context.read<LanguageProvider>())),
+      ));
+    } finally {
+      if (mounted) setState(() => _pickingCover = false);
     }
   }
 
   Future<void> _saveChanges() async {
+    if (_photosBlocked || _pickingCover || context.read<CropProvider>().isSubmitting) return;
     final lang = context.read<LanguageProvider>();
 
     if (cropNameController.text.trim().isEmpty ||
@@ -147,7 +148,8 @@ class _EditCropScreenState extends State<EditCropScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final isSubmitting = context.watch<CropProvider>().isSubmitting;
+    final submitting = context.watch<CropProvider>().isSubmitting;
+    final isSubmitting = submitting || _photosBlocked || _pickingCover;
 
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
@@ -160,6 +162,34 @@ class _EditCropScreenState extends State<EditCropScreen> {
                 child: Column(
                   children: [
                     _imageHeader(),
+                    if (_pickingCover) const LinearProgressIndicator(),
+                    if (selectedImage != null) Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: Column(children: [
+                        Text(context.watch<LanguageProvider>().t('cropPhotosCoverPending')),
+                        TextButton(
+                          onPressed: submitting ? null : () => setState(() {
+                            selectedImage = null;
+                            selectedImageBytes = null;
+                          }),
+                          child: Text(context.watch<LanguageProvider>().t('cropPhotosDiscard')),
+                        ),
+                      ]),
+                    ),
+                    CropPhotoEditor(
+                      crop: originalCrop,
+                      disabled: submitting || _pickingCover || selectedImage != null,
+                      onBlockedChanged: (blocked) {
+                        if (mounted) setState(() => _photosBlocked = blocked);
+                      },
+                      onChanged: (crop) {
+                        // Refresh the snapshot while keeping unsaved form text.
+                        setState(() => originalCrop = originalCrop.copyWith(
+                          images: crop.images, imageUrl: crop.imageUrl,
+                        ));
+                        context.read<CropProvider>().cachePhotoCrop(crop);
+                      },
+                    ),
                     Transform.translate(
                       offset: const Offset(0, -18),
                       child: EditCropFormCard(
@@ -184,7 +214,7 @@ class _EditCropScreenState extends State<EditCropScreen> {
                 ),
               ),
             ),
-            _bottomSaveSection(isSubmitting),
+            _bottomSaveSection(submitting),
           ],
         ),
       ),
@@ -270,7 +300,7 @@ class _EditCropScreenState extends State<EditCropScreen> {
               ),
         Container(height: 250, color: Colors.black.withOpacity(0.15)),
         ElevatedButton.icon(
-          onPressed: _pickImage,
+          onPressed: _photosBlocked || _pickingCover || context.watch<CropProvider>().isSubmitting ? null : _pickImage,
           icon: const Icon(Icons.camera_alt, size: 18),
           label: Text(lang.t("changePhoto")),
           style: ElevatedButton.styleFrom(
@@ -302,7 +332,7 @@ class _EditCropScreenState extends State<EditCropScreen> {
             loadingTitle: lang.t("savingChanges"),
             icon: Icons.save_outlined,
             borderRadius: 28,
-            onPressed: _saveChanges,
+            onPressed: _photosBlocked || _pickingCover ? null : _saveChanges,
           ),
           const SizedBox(height: 8),
           Text(

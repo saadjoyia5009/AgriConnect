@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart' show debugPrint, kDebugMode;
 import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
 
@@ -11,7 +12,76 @@ import '../models/marketplace_query.dart';
 import '../utils/crop_amount.dart';
 import 'api_service.dart';
 
+class CropPhotoUpload {
+  const CropPhotoUpload(this.file, this.bytes);
+  final XFile file;
+  final Uint8List bytes;
+}
+
 class CropService {
+  static void validatePhotoCount(int existing, int added) {
+    if (existing < 0 || added < 0 || existing + added > 5) {
+      throw Exception('A crop can have at most 5 photos, including the cover.');
+    }
+  }
+
+  static Future<List<CropPhotoUpload>> preparePhotos(
+    List<XFile> files, {
+    required int existingCount,
+  }) async {
+    validatePhotoCount(existingCount, files.length);
+    final photos = <CropPhotoUpload>[];
+    for (final file in files) {
+      photos.add(CropPhotoUpload(file, await readCropImage(file)));
+    }
+    return photos;
+  }
+
+  static Future<void> _attachExtraPhotos(
+    http.MultipartRequest request,
+    List<CropPhotoUpload> photos,
+  ) async {
+    for (final photo in photos) {
+      await _checkImage(photo.bytes);
+      request.files.add(http.MultipartFile.fromBytes(
+        'extra_images', photo.bytes, filename: photo.file.name,
+      ));
+    }
+  }
+
+  static CropModel _photoCrop(dynamic response) {
+    if (response is! Map) throw const FormatException('Invalid crop response.');
+    final data = response['data'] ?? response;
+    if (data is! Map || data['id'] == null) {
+      throw const FormatException('Invalid crop response.');
+    }
+    return CropModel.fromJson(Map<String, dynamic>.from(data));
+  }
+
+  static Future<CropModel> fetchCrop(String id) async => _photoCrop(
+    await ApiService.get('/crops/$id/', auth: true)
+        .timeout(const Duration(seconds: 45)),
+  );
+
+  static Future<CropModel> addPhotos(
+    CropModel crop, List<CropPhotoUpload> photos,
+  ) async {
+    validatePhotoCount(crop.displayImages.length, photos.length);
+    if (photos.isEmpty) throw Exception('Select at least one photo.');
+    final request = http.MultipartRequest(
+      'POST', Uri.parse('${ApiConfig.baseUrl}/crops/${crop.id}/images/'),
+    );
+    await _attachExtraPhotos(request, photos);
+    final response = await ApiService.client.send(request)
+        .then(http.Response.fromStream).timeout(const Duration(seconds: 60));
+    return _photoCrop(ApiService.handleResponse(response));
+  }
+
+  static Future<void> deletePhoto(String cropId, int imageId) async {
+    await ApiService.delete('/crops/$cropId/images/$imageId/', auth: true)
+        .timeout(const Duration(seconds: 45));
+  }
+
   static Future<Map<String, dynamic>> fetchFarmerDashboardStats() async {
     final response = await ApiService.client.get(
       Uri.parse('${ApiConfig.baseUrl}/farmer/dashboard-stats/'),
@@ -83,8 +153,10 @@ class CropService {
     CropModel crop, {
     XFile? imageFile,
     Uint8List? imageBytes,
+    List<CropPhotoUpload> extraImages = const [],
   }) async {
     _validateCrop(crop);
+    validatePhotoCount(imageFile == null ? 0 : 1, extraImages.length);
     final request = http.MultipartRequest(
       'POST',
       Uri.parse('${ApiConfig.baseUrl}/crops/'),
@@ -110,16 +182,14 @@ class CropService {
       imageFile: imageFile,
       imageBytes: imageBytes,
     );
+    await _attachExtraPhotos(request, extraImages);
 
-    print('Crop URL: ${ApiConfig.baseUrl}/crops/');
-    print('Crop fields: ${request.fields}');
-    print('Crop image name: ${imageFile?.name}');
+    final response = await ApiService.client.send(request)
+        .then(http.Response.fromStream).timeout(const Duration(seconds: 60));
 
-    final streamedResponse = await ApiService.client.send(request);
-    final response = await http.Response.fromStream(streamedResponse);
-
-    print('Crop add status: ${response.statusCode}');
-    print('Crop add response: ${response.body}');
+    if (kDebugMode) {
+      debugPrint('Crop upload status: ${response.statusCode}');
+    }
 
     if (response.statusCode == 201 || response.statusCode == 200) {
       final decoded = json.decode(response.body);
@@ -131,7 +201,8 @@ class CropService {
       throw Exception('Invalid crop response format.');
     }
 
-    throw Exception(_validationError(response));
+    ApiService.handleResponse(response);
+    throw const FormatException('Invalid crop response.');
   }
 
   static Future<Map<String, dynamic>> updateCrop(

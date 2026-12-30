@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 class CropSubmitButton extends StatelessWidget {
   final bool isSubmitting;
-  final VoidCallback onPressed;
+  final VoidCallback? onPressed;
   final String title;
   final String loadingTitle;
   final IconData icon;

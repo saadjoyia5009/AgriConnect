@@ -1,5 +1,3 @@
-import 'dart:typed_data';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:geocoding/geocoding.dart';
@@ -14,10 +12,13 @@ import '../../providers/language_provider.dart';
 import '../../services/crop_service.dart';
 import '../../widgets/crop_form/add_crop_form_card.dart';
 import '../../widgets/crop_form/crop_image_picker_box.dart';
+import '../../widgets/crop_form/crop_photo_strip.dart';
+import '../../utils/crop_photo_error.dart';
 import '../../widgets/crop_form/crop_submit_button.dart';
 
 class AddCropScreen extends StatefulWidget {
-  const AddCropScreen({super.key});
+  const AddCropScreen({super.key, this.imagePicker});
+  final ImagePicker? imagePicker;
 
   @override
   State<AddCropScreen> createState() {
@@ -36,7 +37,7 @@ class _AddCropScreenState extends State<AddCropScreen> {
   final locationController = TextEditingController();
   final descriptionController = TextEditingController();
 
-  final ImagePicker _picker = ImagePicker();
+  ImagePicker get _picker => widget.imagePicker ?? ImagePicker();
 
   // Map controller
   final MapController _mapController = MapController();
@@ -47,8 +48,10 @@ class _AddCropScreenState extends State<AddCropScreen> {
   // Selected/current farm location
   LatLng? selectedLocation;
 
-  XFile? selectedImage;
-  Uint8List? selectedImageBytes;
+  final List<CropPhotoUpload> _photos = [];
+  bool _pickingPhotos = false;
+  String? _submitError;
+  Object? _photoError;
 
   String selectedCategory = 'Select a category...';
   String selectedUnit = 'kg';
@@ -76,36 +79,17 @@ class _AddCropScreenState extends State<AddCropScreen> {
   // ============================================================
 
   Future<void> _pickCropImage() async {
+    if (_pickingPhotos || context.read<CropProvider>().isSubmitting) return;
+    setState(() { _pickingPhotos = true; _photoError = null; });
     try {
-      final image = await _picker.pickImage(
-        source: ImageSource.gallery,
-        imageQuality: 85,
-      );
-
-      if (image == null) return;
-
-      final bytes = await CropService.readCropImage(image);
-
-      if (!mounted) return;
-
-      setState(() {
-        selectedImage = image;
-        selectedImageBytes = bytes;
-      });
+      final files = await _picker.pickMultiImage(imageQuality: 80, maxWidth: 1920);
+      if (files.isEmpty) return;
+      final photos = await CropService.preparePhotos(files, existingCount: _photos.length);
+      if (mounted) setState(() => _photos.addAll(photos));
     } catch (error) {
-      if (!mounted) return;
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            context
-                .read<LanguageProvider>()
-                .t('imageSelectionFailed')
-                .replaceAll('{value}', error.toString().replaceFirst('Exception: ', '')),
-          ),
-          backgroundColor: Colors.red,
-        ),
-      );
+      if (mounted) setState(() => _photoError = error);
+    } finally {
+      if (mounted) setState(() => _pickingPhotos = false);
     }
   }
 
@@ -499,6 +483,8 @@ class _AddCropScreenState extends State<AddCropScreen> {
   // ============================================================
 
   Future<void> _submitCrop() async {
+    if (_pickingPhotos || context.read<CropProvider>().isSubmitting) return;
+    setState(() => _submitError = null);
     final lang =
     context.read<LanguageProvider>();
 
@@ -518,11 +504,17 @@ class _AddCropScreenState extends State<AddCropScreen> {
     final success =
     await context.read<CropProvider>().addCrop(
       _buildCropModel(),
-      imageFile: selectedImage,
-      imageBytes: selectedImageBytes,
+      imageFile: _photos.isEmpty ? null : _photos.first.file,
+      imageBytes: _photos.isEmpty ? null : _photos.first.bytes,
+      extraImages: _photos.skip(1).toList(),
     );
 
     if (!mounted) return;
+    if (!success) {
+      setState(() => _submitError =
+          (context.read<CropProvider>().errorMessage ?? lang.t('failedListCrop'))
+              .replaceFirst('Exception: ', ''));
+    }
 
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -577,11 +569,29 @@ class _AddCropScreenState extends State<AddCropScreen> {
                 child: Column(
                   children: [
                     CropImagePickerBox(
-                      selectedImageBytes:
-                      selectedImageBytes,
-                      onTap:
-                      _pickCropImage,
+                      selectedImageBytes: _photos.isEmpty ? null : _photos.first.bytes,
+                      label: lang.t('cropPhotosAdd'),
+                      onTap: isSubmitting || _pickingPhotos || _photos.length >= 5
+                          ? null : _pickCropImage,
                     ),
+                    const SizedBox(height: 8),
+                    Text(lang.t('cropPhotosHelp')),
+                    CropPhotoStrip(
+                      selected: _photos.map((photo) => photo.bytes).toList(),
+                      firstSelectedIsCover: true,
+                      onRemoveSelected: isSubmitting || _pickingPhotos ? null : (index) {
+                        setState(() => _photos.removeAt(index));
+                      },
+                    ),
+                    if (_pickingPhotos) const LinearProgressIndicator(),
+                    if (_photoError != null) Text(cropPhotoError(_photoError!, lang),
+                      style: TextStyle(color: Theme.of(context).colorScheme.error)),
+                    if (_submitError != null) ...[
+                      Text(_submitError!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+                      Text(lang.t('cropPhotosSaveFailed')),
+                      TextButton(onPressed: isSubmitting || _pickingPhotos ? null : _submitCrop,
+                        child: Text(lang.t('retry'))),
+                    ],
 
                     const SizedBox(height: 22),
 
@@ -723,8 +733,7 @@ class _AddCropScreenState extends State<AddCropScreen> {
                         'listingCrop',
                       ),
 
-                      onPressed:
-                      _submitCrop,
+                      onPressed: _pickingPhotos ? null : _submitCrop,
                     ),
                   ],
                 ),
