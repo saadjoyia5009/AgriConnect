@@ -86,6 +86,9 @@ class ApiService {
     throw ApiException(
       response.statusCode,
       message,
+      retryAfterSeconds: retrySeconds != null && retrySeconds > 0
+          ? retrySeconds
+          : null,
       adminAccessDenied:
           response.statusCode == 403 &&
           data is Map &&
@@ -163,10 +166,12 @@ class ApiException implements Exception {
     this.message, {
     this.adminAccessDenied = false,
     this.requiresEmailVerification = false,
+    this.retryAfterSeconds,
   });
 
   final bool adminAccessDenied;
   final bool requiresEmailVerification;
+  final int? retryAfterSeconds;
   final int statusCode;
   final String message;
 

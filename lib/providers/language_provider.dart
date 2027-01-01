@@ -563,6 +563,9 @@ class LanguageProvider extends ChangeNotifier {
         'passwordResetSuccessfully': 'Password reset successfully',
         'passwordResetFailed': 'Password reset failed',
         'resetPassword': 'Reset Password',
+        'resetRetryIn': 'Retry in {seconds}s',
+        'resetRequestNewCode': 'Request a new reset code',
+        'resetSessionExpired': 'Your reset session has expired. Please request a new code.',
         'createNewPassword': 'Create a new password for your account',
         'passwordRequirements':
             '• At least 8 characters\n• Include uppercase & lowercase letters\n• Include a number\n• Include a special character',
@@ -1215,6 +1218,9 @@ class LanguageProvider extends ChangeNotifier {
         'passwordResetSuccessfully': 'پاس ورڈ کامیابی سے ری سیٹ ہوگیا',
         'passwordResetFailed': 'پاس ورڈ ری سیٹ ناکام ہوا',
         'resetPassword': 'پاس ورڈ ری سیٹ کریں',
+        'resetRetryIn': '{seconds} سیکنڈ بعد دوبارہ کوشش کریں',
+        'resetRequestNewCode': 'نیا ری سیٹ کوڈ حاصل کریں',
+        'resetSessionExpired': 'ری سیٹ سیشن ختم ہو گیا ہے۔ براہ کرم نیا کوڈ حاصل کریں۔',
         'createNewPassword': 'اپنے اکاؤنٹ کے لیے نیا پاس ورڈ بنائیں',
         'passwordRequirements':
             '• کم از کم 8 حروف\n• بڑے اور چھوٹے حروف شامل ہوں\n• ایک عدد شامل ہو\n• ایک خاص علامت شامل ہو',

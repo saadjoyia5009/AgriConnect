@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../../providers/auth_provider.dart';
@@ -46,12 +47,14 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
     if (!mounted) return;
 
     if (success) {
-      Navigator.push(
+      Navigator.pushReplacement(
         context,
         MaterialPageRoute(builder: (_) => const ResetPasswordScreen()),
       );
     } else {
-      ScaffoldMessenger.of(context).showSnackBar(
+      ScaffoldMessenger.of(context)
+        ..clearSnackBars()
+        ..showSnackBar(
         SnackBar(
           content: Text(
             authProvider.errorMessage ??
@@ -97,6 +100,8 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
         focusNode: _focusNodes[index],
         textAlign: TextAlign.center,
         keyboardType: TextInputType.number,
+        enabled: !context.read<AuthProvider>().isLoading,
+        inputFormatters: [FilteringTextInputFormatter.digitsOnly],
         maxLength: 1,
         style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
         decoration: InputDecoration(
@@ -128,6 +133,9 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
   @override
   Widget build(BuildContext context) {
     final authProvider = context.watch<AuthProvider>();
+    final sendWait = authProvider.resetRequestWaitSeconds(widget.email);
+    final verifyWait = authProvider.resetActionWaitSeconds;
+    final lang = context.watch<LanguageProvider>();
 
     return Scaffold(
       resizeToAvoidBottomInset: true,
@@ -231,7 +239,8 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
                 width: double.infinity,
                 height: 56,
                 child: ElevatedButton(
-                  onPressed: authProvider.isLoading ? null : _verifyOtp,
+                  onPressed: authProvider.isLoading || verifyWait > 0 || authProvider.resetNeedsNewCode
+                      ? null : _verifyOtp,
                   style: ElevatedButton.styleFrom(
                     backgroundColor: darkGreen,
                     shape: RoundedRectangleBorder(
@@ -241,7 +250,9 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
                   child: authProvider.isLoading
                       ? const CircularProgressIndicator(color: Colors.white)
                       : Text(
-                          context.watch<LanguageProvider>().t("verifyCode"),
+                          verifyWait > 0
+                              ? lang.t("resetRetryIn").replaceAll("{seconds}", "$verifyWait")
+                              : lang.t("verifyCode"),
                           style: TextStyle(
                             fontSize: 17,
                             fontWeight: FontWeight.bold,
@@ -254,9 +265,11 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
               const SizedBox(height: 20),
 
               TextButton(
-                onPressed: authProvider.isLoading ? null : _resendOtp,
+                onPressed: authProvider.isLoading || sendWait > 0 ? null : _resendOtp,
                 child: Text(
-                  context.watch<LanguageProvider>().t("resendOtpPrompt"),
+                  sendWait > 0
+                      ? lang.t("resetRetryIn").replaceAll("{seconds}", "$sendWait")
+                      : lang.t("resendOtpPrompt"),
                   style: TextStyle(
                     color: darkGreen,
                     fontWeight: FontWeight.w700,

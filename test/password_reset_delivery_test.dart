@@ -30,7 +30,7 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     final original = ApiService.client;
     ApiService.client = SessionClient(MockClient(handler));
-    final auth = AuthProvider();
+    final auth = AuthProvider(resetClock: tester.binding.clock.now);
     addTearDown(() {
       auth.dispose();
       ApiService.client.close();
@@ -84,7 +84,7 @@ void main() {
         verification++;
         return verification == 1
             ? http.Response('{"error":"Invalid or expired reset code."}', 400)
-            : http.Response('{"message":"OTP verified successfully"}', 200);
+            : http.Response('{"message":"OTP verified successfully","reset_token":"test-reset-token"}', 200);
       });
       await tester.enterText(
         find.byType(TextField).first,
@@ -113,6 +113,7 @@ void main() {
         findsOneWidget,
       );
 
+      await tester.pump(const Duration(seconds: 61));
       await tester.enterText(find.byType(TextField).first, '9');
       final resend = find.widgetWithText(
         TextButton,
@@ -196,6 +197,7 @@ void main() {
           : http.Response('{}', 429);
     });
     await request(tester);
+    await tester.pump(const Duration(seconds: 61));
     await tester.enterText(find.byType(TextField).first, '9');
     await tester.tap(
       find.widgetWithText(TextButton, "Didn't receive code? Resend OTP"),

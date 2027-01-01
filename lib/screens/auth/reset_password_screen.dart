@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/language_provider.dart';
 import 'login_screen.dart';
+import 'forgot_password_screen.dart';
 
 class ResetPasswordScreen extends StatefulWidget {
   const ResetPasswordScreen({super.key});
@@ -33,14 +34,16 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
     final authProvider = context.read<AuthProvider>();
 
     final success = await authProvider.resetPassword(
-      newPassword: newPasswordController.text.trim(),
-      confirmPassword: confirmPasswordController.text.trim(),
+      newPassword: newPasswordController.text,
+      confirmPassword: confirmPasswordController.text,
     );
 
     if (!mounted) return;
 
     if (success) {
-      ScaffoldMessenger.of(context).showSnackBar(
+      ScaffoldMessenger.of(context)
+        ..clearSnackBars()
+        ..showSnackBar(
         SnackBar(
           content: Text(
             context.read<LanguageProvider>().t("passwordResetSuccessfully"),
@@ -54,7 +57,9 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
         (route) => false,
       );
     } else {
-      ScaffoldMessenger.of(context).showSnackBar(
+      ScaffoldMessenger.of(context)
+        ..clearSnackBars()
+        ..showSnackBar(
         SnackBar(
           content: Text(
             authProvider.errorMessage ??
@@ -114,6 +119,8 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
   @override
   Widget build(BuildContext context) {
     final authProvider = context.watch<AuthProvider>();
+    final wait = authProvider.resetActionWaitSeconds;
+    final lang = context.watch<LanguageProvider>();
 
     return Scaffold(
       resizeToAvoidBottomInset: true,
@@ -219,7 +226,8 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                 width: double.infinity,
                 height: 56,
                 child: ElevatedButton(
-                  onPressed: authProvider.isLoading ? null : _resetPassword,
+                  onPressed: authProvider.isLoading || wait > 0 || !authProvider.canResetPassword
+                      ? null : _resetPassword,
                   style: ElevatedButton.styleFrom(
                     backgroundColor: darkGreen,
                     shape: RoundedRectangleBorder(
@@ -229,7 +237,9 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                   child: authProvider.isLoading
                       ? const CircularProgressIndicator(color: Colors.white)
                       : Text(
-                          context.watch<LanguageProvider>().t("resetPassword"),
+                          wait > 0
+                              ? lang.t("resetRetryIn").replaceAll("{seconds}", "$wait")
+                              : lang.t("resetPassword"),
                           style: TextStyle(
                             fontSize: 17,
                             fontWeight: FontWeight.bold,
@@ -239,10 +249,28 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                 ),
               ),
 
+              if (!authProvider.canResetPassword) ...[
+                const SizedBox(height: 18),
+                Text(lang.t('resetSessionExpired'), textAlign: TextAlign.center),
+                TextButton(
+                  onPressed: authProvider.isLoading ? null : () {
+                    final navigator = Navigator.of(context);
+                    if (navigator.canPop()) {
+                      navigator.pop();
+                    } else {
+                      navigator.pushReplacement(MaterialPageRoute(
+                        builder: (_) => const ForgotPasswordScreen(),
+                      ));
+                    }
+                  },
+                  child: Text(lang.t('resetRequestNewCode')),
+                ),
+              ],
               const SizedBox(height: 18),
 
               TextButton(
-                onPressed: () {
+                onPressed: authProvider.isLoading ? null : () {
+                  authProvider.clearPasswordReset();
                   Navigator.pushAndRemoveUntil(
                     context,
                     MaterialPageRoute(builder: (_) => const LoginScreen()),

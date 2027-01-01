@@ -13,6 +13,9 @@ class AuthResponse {
   final bool canAccessAdmin;
   final bool requiresEmailVerification;
   final bool verificationEmailSent;
+  final String? resetToken;
+  final int? retryAfterSeconds;
+  final bool requiresNewResetCode;
 
   AuthResponse({
     required this.success,
@@ -27,6 +30,9 @@ class AuthResponse {
     this.canAccessAdmin = false,
     this.requiresEmailVerification = false,
     this.verificationEmailSent = false,
+    this.resetToken,
+    this.retryAfterSeconds,
+    this.requiresNewResetCode = false,
   });
 }
 
@@ -251,28 +257,38 @@ class AuthService {
     }
   }
 
+  AuthResponse _resetFailure(ApiException error, String fallback) {
+    final retry = error.retryAfterSeconds;
+    return AuthResponse(
+      success: false,
+      message: error.statusCode == 429
+          ? retry != null
+              ? 'Please wait $retry seconds before trying again.'
+              : 'Too many reset attempts. Please try again later.'
+          : error.statusCode == 400 ? error.message : fallback,
+      retryAfterSeconds: error.statusCode == 429 ? retry : null,
+      requiresNewResetCode:
+          error.statusCode == 400 &&
+          error.message == 'Invalid or expired reset token.',
+    );
+  }
+
   Future<AuthResponse> forgotPassword({required String email}) async {
+    const failure = 'Unable to request a reset code. Please try again later.';
     try {
       final cleanEmail = email.trim().toLowerCase();
-
-      await ApiService.post("/forgot-password/", {
-        "email": cleanEmail,
-      });
-
+      await ApiService.post('/forgot-password/', {
+        'email': cleanEmail,
+      }).timeout(const Duration(seconds: 35));
       return AuthResponse(
         success: true,
-        message: "Reset request received. If a code arrives, enter it to continue.",
+        message: 'Reset request received. If a code arrives, enter it to continue.',
         email: cleanEmail,
       );
     } on ApiException catch (error) {
-      return AuthResponse(
-        success: false,
-        message: error.statusCode == 429
-            ? 'Too many reset attempts. Please try again later.'
-            : 'Unable to request a reset code. Please try again later.',
-      );
+      return _resetFailure(error, failure);
     } catch (_) {
-      return AuthResponse(success: false, message: "Unable to request a reset code. Please try again later.");
+      return AuthResponse(success: false, message: failure);
     }
   }
 
@@ -280,49 +296,60 @@ class AuthService {
     required String email,
     required String otp,
   }) async {
+    const failure = 'Unable to verify the code. Check it and try again later.';
     try {
       final cleanEmail = email.trim().toLowerCase();
-      final cleanOtp = otp.trim();
-
-      await ApiService.post("/verify-reset-otp/", {
-        "email": cleanEmail,
-        "otp": cleanOtp,
-      });
-
+      final response = await ApiService.post('/verify-reset-otp/', {
+        'email': cleanEmail,
+        'otp': otp.trim(),
+      }).timeout(const Duration(seconds: 35));
+      final token = response is Map ? response['reset_token'] : null;
+      if (token is! String || token.trim().isEmpty) {
+        return AuthResponse(
+          success: false,
+          message: 'Verification could not be confirmed. Please request a new code.',
+          requiresNewResetCode: true,
+        );
+      }
       return AuthResponse(
         success: true,
-        message: "OTP verified successfully",
+        message: 'OTP verified successfully',
         email: cleanEmail,
+        resetToken: token,
       );
-    } catch (e) {
-      return AuthResponse(success: false, message: "Unable to verify the code. Check it and try again later.");
+    } on ApiException catch (error) {
+      return _resetFailure(error, failure);
+    } catch (_) {
+      return AuthResponse(
+        success: false,
+        message: 'Verification could not be confirmed. Please request a new code.',
+        requiresNewResetCode: true,
+      );
     }
   }
 
   Future<AuthResponse> resetPassword({
     required String email,
-    required String otp,
+    required String resetToken,
     required String newPassword,
-    required String confirmPassword,
   }) async {
+    const failure = 'Could not confirm the password reset. Check your connection. '
+        'If it reached the server, try signing in with your new password.';
     try {
-      final cleanEmail = email.trim().toLowerCase();
-      final cleanOtp = otp.trim();
-
-      await ApiService.post("/reset-password/", {
-        "email": cleanEmail,
-        "otp": cleanOtp,
-        "new_password": newPassword,
-        "confirm_password": confirmPassword,
-      });
-
+      await ApiService.post('/reset-password/', {
+        'email': email.trim().toLowerCase(),
+        'reset_token': resetToken,
+        'new_password': newPassword,
+      }).timeout(const Duration(seconds: 35));
       return AuthResponse(
         success: true,
-        message: "Password reset successfully",
-        email: cleanEmail,
+        message: 'Password reset successfully',
+        email: email.trim().toLowerCase(),
       );
-    } catch (e) {
-      return AuthResponse(success: false, message: "Unable to reset the password. Check your details and try again later.");
+    } on ApiException catch (error) {
+      return _resetFailure(error, failure);
+    } catch (_) {
+      return AuthResponse(success: false, message: failure);
     }
   }
 

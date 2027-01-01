@@ -19,10 +19,13 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
   static const Color darkGreen = Color(0xFF0E5A3C);
 
   late AnimationController _animationController;
+  late AuthProvider _auth;
 
   @override
   void initState() {
     super.initState();
+    _auth = context.read<AuthProvider>();
+    emailController.text = _auth.resetEmail;
 
     _animationController = AnimationController(
       vsync: this,
@@ -34,6 +37,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
 
   @override
   void dispose() {
+    _auth.clearPasswordReset(notify: false);
     _animationController.dispose();
     emailController.dispose();
     super.dispose();
@@ -47,7 +51,9 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
     final email = emailController.text.trim().toLowerCase();
 
     if (email.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
+      ScaffoldMessenger.of(context)
+        ..clearSnackBars()
+        ..showSnackBar(
         SnackBar(
           content: Text(lang.t("pleaseEnterEmail")),
           backgroundColor: Colors.red,
@@ -61,7 +67,9 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
     if (!mounted) return;
 
     if (!success) {
-      ScaffoldMessenger.of(context).showSnackBar(
+      ScaffoldMessenger.of(context)
+        ..clearSnackBars()
+        ..showSnackBar(
         SnackBar(
           content: Text(
             authProvider.errorMessage ?? lang.t("resetRequestFailed"),
@@ -72,7 +80,9 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
       return;
     }
 
-    ScaffoldMessenger.of(context).showSnackBar(
+    ScaffoldMessenger.of(context)
+        ..clearSnackBars()
+        ..showSnackBar(
       SnackBar(
         content: Text(lang.t("resetInstructionsSent")),
         backgroundColor: Colors.blueGrey,
@@ -89,6 +99,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
   Widget build(BuildContext context) {
     final authProvider = context.watch<AuthProvider>();
     final lang = context.watch<LanguageProvider>();
+    final wait = authProvider.resetRequestWaitSeconds(emailController.text);
 
     return Scaffold(
       resizeToAvoidBottomInset: true,
@@ -185,6 +196,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
 
                 TextField(
                   controller: emailController,
+                  onChanged: (_) => setState(() {}),
                   enabled: !authProvider.isLoading,
                   keyboardType: TextInputType.emailAddress,
                   decoration: InputDecoration(
@@ -220,7 +232,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
                   width: double.infinity,
                   height: 54,
                   child: ElevatedButton(
-                    onPressed: authProvider.isLoading
+                    onPressed: authProvider.isLoading || wait > 0
                         ? null
                         : () => _sendOtp(authProvider, lang),
                     style: ElevatedButton.styleFrom(
@@ -242,7 +254,9 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
                             ),
                           )
                         : Text(
-                            lang.t("sendOtp"),
+                            wait > 0
+                                ? lang.t("resetRetryIn").replaceAll("{seconds}", "$wait")
+                                : lang.t("sendOtp"),
                             textAlign: TextAlign.center,
                             style: TextStyle(
                               fontSize: 16,

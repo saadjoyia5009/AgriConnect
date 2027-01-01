@@ -8,9 +8,11 @@ import '../services/google_auth_service.dart';
 class AuthProvider extends ChangeNotifier {
   AuthProvider({
     AuthService? authService,
+    DateTime Function()? resetClock,
     this.onSessionExpired,
     this.onOfflineLogout,
-  }) : _authService = authService ?? AuthService() {
+  }) : _authService = authService ?? AuthService(),
+       _resetClock = resetClock ?? DateTime.now {
     _expirySubscription = _authService.sessionExpired.listen(_onSessionExpired);
     _adminSubscription = _authService.adminDenied.listen((_) {
       if (!canAccessAdmin) return;
@@ -44,7 +46,15 @@ class AuthProvider extends ChangeNotifier {
   bool _adminAllowed = false;
   String _location = "";
   String _resetEmail = "";
-  String _resetOtp = "";
+  String _resetToken = '';
+  DateTime? _resetTokenExpiresAt;
+  final DateTime Function() _resetClock;
+  final Map<String, DateTime> _resetRequestCooldowns = {};
+  DateTime? _resetActionCooldown;
+  Timer? _resetTimer;
+  bool _resetNeedsNewCode = false;
+  bool _resetDisposed = false;
+  int _resetGeneration = 0;
   String? _profileImagePath;
   int? _userId;
 
@@ -56,7 +66,66 @@ class AuthProvider extends ChangeNotifier {
       _role == 'admin' && _userId != null && _adminAllowed;
   String get location => _location;
   String get resetEmail => _resetEmail;
-  String get resetOtp => _resetOtp;
+  bool get canResetPassword => _resetToken.isNotEmpty &&
+      _resetTokenExpiresAt != null && _resetClock().isBefore(_resetTokenExpiresAt!);
+  bool get resetNeedsNewCode => _resetNeedsNewCode ||
+      (_resetToken.isNotEmpty && !canResetPassword);
+  int get resetActionWaitSeconds => _resetWait(_resetActionCooldown);
+
+  int resetRequestWaitSeconds(String email) =>
+      _resetWait(_resetRequestCooldowns[email.trim().toLowerCase()]);
+
+  int _resetWait(DateTime? until) {
+    if (until == null) return 0;
+    final remaining = until.difference(_resetClock()).inMicroseconds;
+    return remaining <= 0 ? 0 : (remaining + 999999) ~/ 1000000;
+  }
+
+  void _watchResetDeadline() {
+    _resetTimer ??= Timer.periodic(const Duration(seconds: 1), (_) {
+      if (_resetToken.isNotEmpty && !canResetPassword) {
+        _resetToken = '';
+        _resetTokenExpiresAt = null;
+        _resetNeedsNewCode = true;
+      }
+      if (!canResetPassword && resetActionWaitSeconds == 0 &&
+          !_resetRequestCooldowns.values.any((until) => _resetWait(until) > 0)) {
+        _resetTimer?.cancel();
+        _resetTimer = null;
+      }
+      notifyListeners();
+    });
+  }
+
+  void _recordResetWait(AuthResponse response) {
+    final seconds = response.retryAfterSeconds;
+    if (seconds != null && seconds > 0) {
+      _resetActionCooldown = _resetClock().add(Duration(seconds: seconds));
+      _watchResetDeadline();
+    }
+  }
+
+  bool _resetActionBlocked() {
+    if (isLoading) return true;
+    final seconds = resetActionWaitSeconds;
+    if (seconds == 0) return false;
+    errorMessage = 'Please wait $seconds seconds before trying again.';
+    notifyListeners();
+    return true;
+  }
+
+  void clearPasswordReset({bool notify = true}) {
+    _resetGeneration++;
+    _resetEmail = '';
+    _resetToken = '';
+    _resetTokenExpiresAt = null;
+    _resetNeedsNewCode = false;
+    _resetActionCooldown = null;
+    _resetRequestCooldowns.clear();
+    _resetTimer?.cancel();
+    _resetTimer = null;
+    if (notify && !_resetDisposed) notifyListeners();
+  }
   String? get profileImagePath => _profileImagePath;
   int? get userId => _userId;
 
@@ -109,6 +178,8 @@ class AuthProvider extends ChangeNotifier {
 
   @override
   void dispose() {
+    _resetDisposed = true;
+    clearPasswordReset(notify: false);
     _adminSubscription.cancel();
     _expirySubscription.cancel();
     super.dispose();
@@ -355,79 +426,103 @@ class AuthProvider extends ChangeNotifier {
   Future<bool> forgotPassword({required String email}) async {
     if (isLoading) return false;
     final cleanEmail = email.trim().toLowerCase();
-
     if (!RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(cleanEmail)) {
-      errorMessage = "Please enter a valid email address.";
+      errorMessage = 'Please enter a valid email address.';
       notifyListeners();
       return false;
     }
-
+    final wait = resetRequestWaitSeconds(cleanEmail);
+    if (wait > 0) {
+      errorMessage = 'Please wait $wait seconds before requesting another code.';
+      notifyListeners();
+      return false;
+    }
+    // A request may invalidate a previous grant even if its reply is lost.
+    _resetToken = '';
+    _resetTokenExpiresAt = null;
+    _resetNeedsNewCode = false;
+    _resetEmail = cleanEmail;
+    final generation = ++_resetGeneration;
     isLoading = true;
     errorMessage = null;
     notifyListeners();
-
     try {
       final response = await _authService.forgotPassword(email: cleanEmail);
-
-      if (response.success) {
-        _resetEmail = cleanEmail;
-        _resetOtp = "";
-        errorMessage = null;
-        return true;
+      if (_resetDisposed || generation != _resetGeneration) return false;
+      final wait = response.success ? 60 : response.retryAfterSeconds;
+      if (wait != null && wait > 0) {
+        _resetRequestCooldowns[cleanEmail] =
+            _resetClock().add(Duration(seconds: wait));
+        _watchResetDeadline();
       }
-
-      errorMessage = response.message;
-      return false;
-    } catch (error) {
-      errorMessage =
-          "Unable to send OTP. Please check your internet connection.";
+      errorMessage = response.success ? null : response.message;
+      return response.success;
+    } catch (_) {
+      if (!_resetDisposed && generation == _resetGeneration) {
+        errorMessage = 'Unable to request a reset code. Please try again later.';
+      }
       return false;
     } finally {
-      isLoading = false;
-      notifyListeners();
+      if (!_resetDisposed) {
+        isLoading = false;
+        notifyListeners();
+      }
     }
   }
 
   Future<bool> verifyOtp({required String otp}) async {
+    if (_resetActionBlocked()) return false;
     final cleanOtp = otp.trim();
-
-    if (_resetEmail.trim().isEmpty) {
-      errorMessage = "Email not found. Please request OTP again.";
+    if (_resetEmail.isEmpty) {
+      errorMessage = 'Email not found. Please request OTP again.';
       notifyListeners();
       return false;
     }
-
-    if (cleanOtp.length != 6) {
-      errorMessage = "Please enter a valid 6 digit OTP.";
+    if (!RegExp(r'^[0-9]{6}$').hasMatch(cleanOtp)) {
+      errorMessage = 'Please enter a valid 6 digit OTP.';
       notifyListeners();
       return false;
     }
-
+    _resetToken = '';
+    _resetTokenExpiresAt = null;
+    final generation = _resetGeneration;
+    final started = _resetClock();
     isLoading = true;
     errorMessage = null;
     notifyListeners();
-
     try {
       final response = await _authService.verifyResetOtp(
         email: _resetEmail,
         otp: cleanOtp,
       );
-
-      if (response.success) {
-        _resetOtp = cleanOtp;
+      if (_resetDisposed || generation != _resetGeneration) return false;
+      final token = response.resetToken;
+      if (response.success && token != null && token.trim().isNotEmpty) {
+        _resetToken = token;
+        // Start conservatively at request time, rather than extending server TTL.
+        _resetTokenExpiresAt = started.add(const Duration(minutes: 10));
+        _resetNeedsNewCode = false;
+        _watchResetDeadline();
         errorMessage = null;
         return true;
       }
-
-      errorMessage = response.message;
+      _resetNeedsNewCode = response.requiresNewResetCode || response.success;
+      _recordResetWait(response);
+      errorMessage = response.success
+          ? 'Verification could not be confirmed. Please request a new code.'
+          : response.message;
       return false;
-    } catch (error) {
-      errorMessage =
-          "OTP verification failed. Please check your internet connection.";
+    } catch (_) {
+      if (!_resetDisposed && generation == _resetGeneration) {
+        _resetNeedsNewCode = true;
+        errorMessage = 'Verification could not be confirmed. Please request a new code.';
+      }
       return false;
     } finally {
-      isLoading = false;
-      notifyListeners();
+      if (!_resetDisposed) {
+        isLoading = false;
+        notifyListeners();
+      }
     }
   }
 
@@ -435,67 +530,64 @@ class AuthProvider extends ChangeNotifier {
     required String newPassword,
     required String confirmPassword,
   }) async {
-    final cleanPassword = newPassword.trim();
-    final cleanConfirmPassword = confirmPassword.trim();
-
-    if (_resetEmail.trim().isEmpty) {
-      errorMessage = "Email not found. Please request OTP again.";
+    if (_resetActionBlocked()) return false;
+    if (_resetEmail.isEmpty || !canResetPassword) {
+      _resetToken = '';
+      _resetTokenExpiresAt = null;
+      _resetNeedsNewCode = true;
+      errorMessage = 'Your reset session has expired. Please request a new code.';
       notifyListeners();
       return false;
     }
-
-    if (_resetOtp.trim().isEmpty) {
-      errorMessage = "OTP not found. Please verify OTP first.";
+    if (newPassword.isEmpty || confirmPassword.isEmpty) {
+      errorMessage = 'Please fill all fields.';
       notifyListeners();
       return false;
     }
-
-    if (cleanPassword.isEmpty || cleanConfirmPassword.isEmpty) {
-      errorMessage = "Please fill all fields.";
+    if (newPassword.length < 8 || newPassword.length > 128) {
+      errorMessage = 'Password must be between 8 and 128 characters.';
       notifyListeners();
       return false;
     }
-
-    if (cleanPassword.length < 8) {
-      errorMessage = "Password must be at least 8 characters.";
+    if (newPassword != confirmPassword) {
+      errorMessage = 'Passwords do not match.';
       notifyListeners();
       return false;
     }
-
-    if (cleanPassword != cleanConfirmPassword) {
-      errorMessage = "Passwords do not match.";
-      notifyListeners();
-      return false;
-    }
-
+    final generation = _resetGeneration;
     isLoading = true;
     errorMessage = null;
     notifyListeners();
-
     try {
       final response = await _authService.resetPassword(
         email: _resetEmail,
-        otp: _resetOtp,
-        newPassword: cleanPassword,
-        confirmPassword: cleanConfirmPassword,
+        resetToken: _resetToken,
+        newPassword: newPassword,
       );
-
+      if (_resetDisposed || generation != _resetGeneration) return false;
       if (response.success) {
-        _resetEmail = "";
-        _resetOtp = "";
+        clearPasswordReset(notify: false);
         errorMessage = null;
         return true;
       }
-
+      if (response.requiresNewResetCode) {
+        _resetToken = '';
+        _resetTokenExpiresAt = null;
+        _resetNeedsNewCode = true;
+      }
+      _recordResetWait(response);
       errorMessage = response.message;
       return false;
-    } catch (error) {
-      errorMessage =
-          "Password reset failed. Please check your internet connection.";
+    } catch (_) {
+      if (!_resetDisposed && generation == _resetGeneration) {
+        errorMessage = 'Could not confirm the password reset. Please try signing in or request a new code.';
+      }
       return false;
     } finally {
-      isLoading = false;
-      notifyListeners();
+      if (!_resetDisposed) {
+        isLoading = false;
+        notifyListeners();
+      }
     }
   }
 
@@ -510,8 +602,7 @@ class AuthProvider extends ChangeNotifier {
     } finally {
       _clearAuthenticatedUserData();
 
-      _resetEmail = "";
-      _resetOtp = "";
+      clearPasswordReset(notify: false);
       rememberMe = false;
       selectedRole = "Farmer";
       errorMessage = null;
